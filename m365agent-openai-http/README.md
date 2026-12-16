@@ -30,7 +30,7 @@ It showcases an agent app that responds to user questions like ChatGPT. This ena
 ### Direct Azure OpenAI HTTP calls
 
 [src/app/openai-http.ts](./src/app/openai-http.ts) uses `fetch()` from the existing `undici` dependency to POST to
-`{AZURE_OPENAI_ENDPOINT}/openai/deployments/{AZURE_OPENAI_DEPLOYMENT_NAME}/chat/completions?api-version=2024-10-21`.
+`{AZURE_OPENAI_ENDPOINT}/openai/deployments/{AZURE_OPENAI_DEPLOYMENT_NAME}/chat/completions?api-version=2025-04-01-preview`.
 It does not use `ChatPrompt`, `OpenAIChatModel`, or the OpenAI SDK.
 
 Personal chats request `stream: true` and forward SSE text deltas to Teams as they arrive.

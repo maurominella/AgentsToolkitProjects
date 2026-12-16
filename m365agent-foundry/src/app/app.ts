@@ -2,9 +2,11 @@ import { App } from "@microsoft/teams.apps";
 import { LocalStorage } from "@microsoft/teams.common";
 import { MessageActivityInput, TokenCredentials } from '@microsoft/teams.api';
 import { ManagedIdentityCredential, AzureCliCredential, ClientSecretCredential, TokenCredential, getBearerTokenProvider } from '@azure/identity';
-
+import { AzureOpenAI } from "openai";
+import type { ResponseCreateParamsNonStreaming, ResponseCreateParamsStreaming } from "openai/resources/responses/responses";
 import config from "../config";
-import { ChatMessage, sendResponse } from "./foundry-responses";
+
+type ChatMessage = { role: "user" | "assistant"; content: string };
 
 // With FOUNDRY_ENABLED_APP_ID (local runs) request an app-token for Foundry using the app's client secret.
 // Without it, on Azure use the bot's User-Assigned MI, otherwise the az login user.
@@ -24,6 +26,13 @@ const azureADTokenProvider = getBearerTokenProvider(
   createFoundryCredential(),
   "https://ai.azure.com/.default"
 );
+
+// The agent endpoint ends with /responses: the SDK appends it, so it is stripped from the base URL.
+const foundry = new AzureOpenAI({
+  baseURL: config.foundryAgentEndpoint?.replace(/\/responses\/?$/, ""),
+  apiVersion: config.foundryApiVersion,
+  azureADTokenProvider,
+});
 
 // Create storage for conversation history
 const storage = new LocalStorage<ChatMessage[]>();
@@ -64,35 +73,27 @@ app.on('message', async ({ send, stream, activity }) => {
   const messages = storage.get(conversationKey) || [];
 
   try {
-    const endpoint = config.foundryAgentEndpoint;
-    const apiVersion = config.foundryApiVersion;
-    if (!endpoint || !apiVersion) {
-      throw new Error("FOUNDRY_AGENT_ENDPOINT and FOUNDRY_API_VERSION are required.");
-    }
-
     const userMessage: ChatMessage = { role: "user", content: activity.text.trim() };
-    // The Foundry agent carries its own instructions, so only the conversation is sent.
-    const request = {
-      endpoint,
-      apiVersion,
-      accessToken: await azureADTokenProvider(),
-      messages: [...messages, userMessage],
-    };
-    let content: string;
+    // The Foundry agent carries its own instructions and model, so only the conversation is sent
+    // (the SDK types require `model`, but the agent endpoint rejects any value other than its own).
+    const input = [...messages, userMessage];
+    let content = "";
 
     if (activity.conversation.isGroup) {
       // If the conversation is a group chat, we need to send the final response
       // back to the group chat
-      content = await sendResponse(request);
+      const response = await foundry.responses.create({ input } as ResponseCreateParamsNonStreaming);
+      content = response.output_text;
       const responseActivity = new MessageActivityInput(content).addAiGenerated().addFeedback();
       await send(responseActivity);
     } else {
-      content = await sendResponse({
-        ...request,
-        onChunk: (chunk) => {
-          stream.emit(chunk);
-        },
-      });
+      const events = await foundry.responses.create({ input, stream: true } as ResponseCreateParamsStreaming);
+      for await (const event of events) {
+        if (event.type === "response.output_text.delta") {
+          content += event.delta;
+          stream.emit(event.delta);
+        }
+      }
       // We wrap the final response with an AI Generated indicator
       stream.emit(new MessageActivityInput().addAiGenerated().addFeedback());
     }

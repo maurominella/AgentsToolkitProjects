@@ -91,7 +91,7 @@ export async function sendChatCompletion(options: ChatCompletionOptions): Promis
   const url = new URL(
     `${options.endpoint.replace(/\/$/, "")}/openai/deployments/${encodeURIComponent(options.deployment)}/chat/completions`
   );
-  url.searchParams.set("api-version", "2024-10-21");
+  url.searchParams.set("api-version", "2025-04-01-preview");
 
   const response = await fetch(url, {
     dispatcher,

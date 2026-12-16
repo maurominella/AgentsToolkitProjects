@@ -29,16 +29,16 @@ It showcases an agent app that responds to user questions like ChatGPT. This ena
 
 ### Direct Foundry Agent Responses API calls
 
-[src/app/foundry-responses.ts](./src/app/foundry-responses.ts) uses `fetch()` from the existing `undici` dependency to POST
-`{"input": [...], "stream": ...}` to `{FOUNDRY_AGENT_ENDPOINT}?api-version={FOUNDRY_API_VERSION}`.
-The Foundry agent carries its own instructions, so only the conversation history is sent.
+[src/app/app.ts](./src/app/app.ts) calls the agent with the `AzureOpenAI` client of the `openai` SDK
+(`responses.create`). The base URL is `FOUNDRY_AGENT_ENDPOINT` without the trailing `/responses`, and
+`FOUNDRY_API_VERSION` is sent as `api-version`. The Foundry agent carries its own instructions and model,
+so only the conversation history is sent and `model` is omitted (the endpoint rejects values other than the agent's model).
 
-Personal chats request `stream: true` and forward `response.output_text.delta` SSE events to Teams as they arrive.
-Group chats request a complete JSON response and send it once. Successful turns are saved in local, in-memory storage.
-HTTP errors, invalid responses, `response.failed` events and streams interrupted before `response.completed`
-reach the app's existing error handler. Requests have a ten-minute timeout and do not automatically retry.
-The HTTP client limits TLS negotiation to TLS 1.2 because Node's default TLS handshake produces
-`ECONNRESET` on the current network. Certificate validation remains enabled; no global TLS settings are changed.
+Personal chats request `stream: true` and forward `response.output_text.delta` events to Teams as they arrive.
+Group chats request a complete response and send its `output_text` once. Successful turns are saved in local,
+in-memory storage. Errors reach the app's existing error handler.
+
+If a network resets Node's default TLS handshake (`ECONNRESET`), start Node with `NODE_OPTIONS=--tls-max-v1.2`.
 
 The bearer token (scope `https://ai.azure.com/.default`) is chosen as follows:
 
@@ -51,7 +51,11 @@ The bearer token (scope `https://ai.azure.com/.default`) is chosen as follows:
 
 Teams authentication and message delivery still use the Teams SDK.
 
-Run `npm test` for local HTTP tests (no Azure credentials needed), and `npm run build` to compile.
+Run `npm run build` to compile.
+
+Keep `strictBindCallApply` enabled in `tsconfig.json`: MSAL's published type declarations
+reference TypeScript sources that require typed `.bind()` calls. Disabling it causes
+`unknown` type errors during the deployment build.
 
 ## Provision and deploy to Azure
 

@@ -53,7 +53,7 @@ test("POSTs the deployment, bearer token and complete history for a group respon
     });
     assert.equal(result, "Hello back");
     assert.equal(receivedMethod, "POST");
-    assert.equal(receivedUrl, "/openai/deployments/chat%20deployment/chat/completions?api-version=2024-10-21");
+    assert.equal(receivedUrl, "/openai/deployments/chat%20deployment/chat/completions?api-version=2025-04-01-preview");
     assert.equal(authorization, "Bearer local-test-token");
     assert.deepEqual(JSON.parse(receivedBody), { messages, stream: false });
   });

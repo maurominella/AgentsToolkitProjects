@@ -74,7 +74,7 @@ app.on('message', async ({ send, stream, activity }) => {
         model: config.azureOpenAIDeploymentName,
         endpoint: config.azureOpenAIEndpoint,
         azureADTokenProvider,
-        apiVersion: "2024-10-21"
+        apiVersion: "2025-04-01-preview"
       })
     })
 

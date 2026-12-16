@@ -9,6 +9,7 @@
     "sourceMap": true,
     "incremental": true,
     "tsBuildInfoFile": "./lib/.tsbuildinfo",
+    "strictBindCallApply": true,
     "esModuleInterop": true
   }
 }
