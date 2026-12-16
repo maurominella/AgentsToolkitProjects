@@ -3,7 +3,7 @@ import { ChatPrompt } from "@microsoft/teams.ai";
 import { LocalStorage } from "@microsoft/teams.common";
 import { OpenAIChatModel } from "@microsoft/teams.openai";
 import { MessageActivityInput, TokenCredentials } from '@microsoft/teams.api';
-import { ManagedIdentityCredential, DefaultAzureCredential, AzureCliCredential,getBearerTokenProvider } from '@azure/identity';
+import { ManagedIdentityCredential, AzureCliCredential, getBearerTokenProvider } from '@azure/identity';
 
 import * as fs from 'fs';
 import * as path from 'path';

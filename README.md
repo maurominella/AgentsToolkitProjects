@@ -6,6 +6,53 @@ Agents Toolkit extension for Visual Studio Code.
 
 Projects may use TypeScript, Python, or .NET.
 
+## Projects
+
+All three projects are Teams custom engine agents (bots) built from the Agents
+Toolkit "AI Chat Agent" TypeScript template. They stream answers in personal
+chats and send a single reply in group chats.
+
+| Folder | What it calls | How |
+|---|---|---|
+| [01-m365agent-openai-sdk](01-m365agent-openai-sdk) | Azure OpenAI deployment | Teams AI SDK (`ChatPrompt` + `OpenAIChatModel`) |
+| [02-m365agent-foundry](02-m365agent-foundry) | Microsoft Foundry prompt agent | `openai` SDK, Responses API |
+| [03-m365agent-openai-http](03-m365agent-openai-http) | Azure OpenAI deployment | Custom HTTP calls with `fetch()` |
+
+### 01-m365agent-openai-sdk
+
+Close to the template output, but it uses integrated security (Microsoft Entra ID)
+instead of an API key to call Azure OpenAI:
+
+- locally, `AzureCliCredential` (the `az login` user);
+- when the bot runs on Azure (`RUNNING_ON_AZURE=1`), `ManagedIdentityCredential`
+  with the bot's user-assigned managed identity (`CLIENT_ID`).
+
+Both identities need the **Cognitive Services OpenAI User** role on the Azure OpenAI
+resource. Token scope: `https://cognitiveservices.azure.com/.default`.
+
+### 02-m365agent-foundry
+
+Replaces the Azure OpenAI call with a call to a Foundry agent through the Responses
+API (`FOUNDRY_AGENT_ENDPOINT`, `FOUNDRY_API_VERSION`). The agent carries its own
+instructions and model, so the bot only sends the conversation.
+
+The bot calls Foundry with its own identity, so Teams users see no sign-in or consent
+prompt. Token scope: `https://ai.azure.com/.default`. The credential is chosen in this order:
+
+1. `ClientSecretCredential` with a custom registered application (`FOUNDRY_ENABLED_APP_ID`,
+   `FOUNDRY_ENABLED_APP_SECRET`, `FOUNDRY_ENABLED_APP_TENANT_ID`): an app-only token,
+   used for local tests;
+2. otherwise, on Azure, the bot's managed identity;
+3. otherwise, `AzureCliCredential`.
+
+The identity needs the **Azure AI User** role on the Foundry project.
+
+### 03-m365agent-openai-http
+
+Same scenario as 01, with the same integrated security, but the SDK call is replaced
+by a custom HTTP call to the Azure OpenAI Chat Completions endpoint. It parses the
+Server-Sent Events stream itself, forwarding chunks to Teams as they arrive.
+
 ## Git preparation
 
 Run from this folder, before initializing Git or creating the GitHub repository.

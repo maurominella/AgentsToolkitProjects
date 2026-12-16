@@ -3,7 +3,7 @@ import { LocalStorage } from "@microsoft/teams.common";
 import { MessageActivityInput, TokenCredentials } from '@microsoft/teams.api';
 import { ManagedIdentityCredential, AzureCliCredential, ClientSecretCredential, TokenCredential, getBearerTokenProvider } from '@azure/identity';
 import { AzureOpenAI } from "openai";
-import type { ResponseCreateParamsNonStreaming, ResponseCreateParamsStreaming } from "openai/resources/responses/responses";
+import type { ResponseCreateParamsNonStreaming, ResponseCreateParamsStreaming } from "openai/resources/responses/responses.mjs";
 import config from "../config";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
