@@ -71,7 +71,7 @@ app.on('message', async ({ send, stream, activity }) => {
       messages,
       instructions,
       model: new OpenAIChatModel({
-        model: config.azureOpenAIDeploymentName,
+        model: config.azureOpenAIDeploymentName!,
         endpoint: config.azureOpenAIEndpoint,
         azureADTokenProvider,
         apiVersion: "2025-04-01-preview"
