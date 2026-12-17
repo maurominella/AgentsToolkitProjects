@@ -20,7 +20,7 @@ const azureADTokenProvider = getBearerTokenProvider(
   azureOpenAICredential,
   "https://cognitiveservices.azure.com/.default"
 );
-// specifically for Azure OpenAI integration with HTTP invocation of Foundry agent - START
+// specifically for Azure OpenAI integration with HTTP invocation of Foundry agent - END
 
 
 // Create storage for conversation history
