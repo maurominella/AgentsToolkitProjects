@@ -6,6 +6,9 @@ import { ManagedIdentityCredential, AzureCliCredential, getBearerTokenProvider }
 import * as fs from 'fs';
 import * as path from 'path';
 import config from "../config";
+
+
+// specifically for Azure OpenAI integration with Foundry agent - START
 import { ChatMessage, sendChatCompletion } from "./openai-http";
 
 // On Azure use the bot's User-Assigned MI, locally use the az login user
@@ -17,6 +20,8 @@ const azureADTokenProvider = getBearerTokenProvider(
   azureOpenAICredential,
   "https://cognitiveservices.azure.com/.default"
 );
+// specifically for Azure OpenAI integration with Foundry agent - END
+
 
 // Create storage for conversation history
 const storage = new LocalStorage<ChatMessage[]>();
