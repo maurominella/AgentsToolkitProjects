@@ -2,9 +2,11 @@ import { App } from "@microsoft/teams.apps";
 import { LocalStorage } from "@microsoft/teams.common";
 import { MessageActivityInput, TokenCredentials } from '@microsoft/teams.api';
 import { ManagedIdentityCredential, AzureCliCredential, ClientSecretCredential, TokenCredential, getBearerTokenProvider } from '@azure/identity';
+import config from "../config";
+
+// specifically for Azure OpenAI integration with Foundry agent - START
 import { AzureOpenAI } from "openai";
 import type { ResponseCreateParamsNonStreaming, ResponseCreateParamsStreaming } from "openai/resources/responses/responses.mjs";
-import config from "../config";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -33,6 +35,9 @@ const foundry = new AzureOpenAI({
   apiVersion: config.foundryApiVersion,
   azureADTokenProvider,
 });
+
+// specifically for Azure OpenAI integration with Foundry agent - END
+
 
 // Create storage for conversation history
 const storage = new LocalStorage<ChatMessage[]>();
@@ -72,6 +77,7 @@ app.on('message', async ({ send, stream, activity }) => {
   const conversationKey = `${activity.conversation.id}/${activity.from.id}`;
   const messages = storage.get(conversationKey) || [];
 
+  // specifically for Azure OpenAI integration with Foundry agent - START
   try {
     const userMessage: ChatMessage = { role: "user", content: activity.text.trim() };
     // The Foundry agent carries its own instructions and model, so only the conversation is sent
@@ -103,6 +109,7 @@ app.on('message', async ({ send, stream, activity }) => {
     await send("The agent encountered an error or bug.");
     await send("To continue to run this agent, please fix the agent source code.");
   }
+  // specifically for Azure OpenAI integration with Foundry agent - END
 });
 
 app.on('message.submit.feedback', async ({ activity }) => {
