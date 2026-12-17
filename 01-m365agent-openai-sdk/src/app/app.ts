@@ -9,6 +9,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import config from "../config";
 
+// specifically for Azure OpenAI integration with Foundry agent - START
+
 // On Azure use the bot's User-Assigned MI, locally use the az login user
 const azureOpenAICredential = process.env.RUNNING_ON_AZURE === '1'
   ? new ManagedIdentityCredential({ clientId: process.env.CLIENT_ID })
@@ -18,6 +20,8 @@ const azureADTokenProvider = getBearerTokenProvider(
   azureOpenAICredential,
   "https://cognitiveservices.azure.com/.default"
 );
+// specifically for Azure OpenAI integration with Foundry agent - END
+
 
 // Create storage for conversation history
 const storage = new LocalStorage();
@@ -73,7 +77,7 @@ app.on('message', async ({ send, stream, activity }) => {
       model: new OpenAIChatModel({
         model: config.azureOpenAIDeploymentName!,
         endpoint: config.azureOpenAIEndpoint,
-        azureADTokenProvider,
+        azureADTokenProvider: azureADTokenProvider,
         apiVersion: "2025-04-01-preview"
       })
     })
