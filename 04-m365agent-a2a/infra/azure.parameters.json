@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "resourceBaseName": {
+      "value": "bot${{RESOURCE_SUFFIX}}"
+    },
+    "a2aAgentUrl": {
+      "value": "${{A2A_AGENT_URL}}"
+    },
+    "a2aAuthMode": {
+      "value": "${{A2A_AUTH_MODE}}"
+    },
+    "a2aAgentScope": {
+      "value": "${{A2A_AGENT_SCOPE}}"
+    },
+    "a2aStaticToken": {
+      "value": "${{SECRET_A2A_STATIC_TOKEN}}"
+    },
+    "webAppSKU": {
+      "value": "B1"
+    },
+    "botDisplayName": {
+      "value": "m365agent-a2a"
+    }
+  }
+}

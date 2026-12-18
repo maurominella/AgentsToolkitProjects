@@ -8,7 +8,7 @@ Projects may use TypeScript, Python, or .NET.
 
 ## Projects
 
-All three projects are Teams custom engine agents (bots) built from the Agents
+All four projects are Teams custom engine agents (bots) built from the Agents
 Toolkit "AI Chat Agent" TypeScript template. They stream answers in personal
 chats and send a single reply in group chats.
 
@@ -17,6 +17,7 @@ chats and send a single reply in group chats.
 | [01-m365agent-openai-sdk](01-m365agent-openai-sdk) | Azure OpenAI deployment | Teams AI SDK (`ChatPrompt` + `OpenAIChatModel`) |
 | [02-m365agent-foundry](02-m365agent-foundry) | Microsoft Foundry prompt agent | `openai` SDK, Responses API |
 | [03-m365agent-openai-http](03-m365agent-openai-http) | Azure OpenAI deployment | Custom HTTP calls with `fetch()` |
+| [04-m365agent-a2a](04-m365agent-a2a) | Remote agent over A2A | `@a2a-js/sdk` client, Agent2Agent protocol |
 
 ### 01-m365agent-openai-sdk
 
@@ -52,6 +53,22 @@ The identity needs the **Azure AI User** role on the Foundry project.
 Same scenario as 01, with the same integrated security, but the SDK call is replaced
 by a custom HTTP call to the Azure OpenAI Chat Completions endpoint. It parses the
 Server-Sent Events stream itself, forwarding chunks to Teams as they arrive.
+
+### 04-m365agent-a2a
+
+Forwards each message to a remote agent through the Agent2Agent (A2A) protocol, using the
+official `@a2a-js/sdk` client (the same SDK used by the A2A guide on Microsoft Learn), and
+streams the agent's reply back to Teams. The SDK handles Agent Card discovery, JSON-RPC
+and Server-Sent Events, so there is no custom HTTP or SSE code.
+
+The bot sends a bearer token to the remote agent. `A2A_AUTH_MODE` selects it:
+
+- `entra`: an Entra ID access token for the agent's API (`A2A_AGENT_SCOPE`), from
+  `AzureCliCredential` locally or the bot's managed identity on Azure;
+- `static`: a shared token, for a quick smoke test.
+
+A local A2A test agent (`a2a-test-agent/`) starts with F5. It streams its reply word by
+word and validates the token, so streaming and authentication can be verified end to end.
 
 ## Git preparation
 
