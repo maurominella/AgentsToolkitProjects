@@ -23,7 +23,8 @@ Folder names follow the pattern `NN-<sdk>-<language>-<what>`:
 | [02-teams-ts-foundry](02-teams-ts-foundry) | Microsoft Foundry prompt agent | `openai` SDK, Responses API |
 | [03-teams-ts-openai-http](03-teams-ts-openai-http) | Azure OpenAI deployment | Custom HTTP calls with `fetch()` |
 | [04-maf-py-a2a](04-maf-py-a2a) | MAF agent over A2A | MAF `A2AExecutor` server + `A2AAgent` client |
-| [05-m365sdk-py-openai](05-m365sdk-py-openai) | Azure OpenAI deployment | M365 Agents SDK + `openai` SDK (`AzureOpenAI`) |
+| [05-m365sdk-py-openai](05-m365sdk-py-openai) | Azure OpenAI deployment | M365 Agents SDK + `openai` SDK (`AsyncAzureOpenAI`) |
+| [06-m365sdk-py-a2a](06-m365sdk-py-a2a) | A2A agent of 04-maf-py-a2a | M365 Agents SDK + MAF `A2AAgent` client |
 
 ### 01-teams-ts-openai-sdk
 
@@ -66,7 +67,13 @@ A minimal A2A server and client in Python, both built with Microsoft Agent Frame
 
 - [a2a-maf-server.py](04-maf-py-a2a/a2a-maf-server.py): a MAF `Agent` (Azure OpenAI) with a
   `quote` tool, exposed over A2A through `A2AExecutor` on `http://localhost:9999`;
-- [a2a-maf-client.py](04-maf-py-a2a/a2a-maf-client.py): calls the server through `A2AAgent`.
+- [a2a-maf-client.py](04-maf-py-a2a/a2a-maf-client.py): calls the server through `A2AAgent`, built
+  from the server's Agent Card; with `STREAMING = True` it prints each chunk separated by `|`.
+
+The server streams (`AgentCapabilities(streaming=True)` + `A2AExecutor(agent, stream=True)`) and
+uses `OpenAIChatCompletionClient` (Chat Completions). With `OpenAIChatClient` (Responses API) the
+final `output_text.done` event is forwarded by `A2AExecutor` as an `append` artifact update, so
+A2A clients receive the answer twice.
 
 #### Libraries
 
@@ -202,6 +209,21 @@ Token scope: `https://cognitiveservices.azure.com/.default`.
   streaming support it buffers the chunks and sends a single message.
 - `false`: `reply_single_message()` waits for the whole completion and sends one message with
   `context.send_activity()`.
+
+### 06-m365sdk-py-a2a
+
+Copy of 05 where the bot is only a bridge: instead of calling Azure OpenAI, it forwards each user
+message to the A2A agent of [04-maf-py-a2a](04-maf-py-a2a) with the Microsoft Agent Framework
+`A2AAgent` client (`agent-framework-a2a`), and sends the answer back to Teams/Copilot.
+
+- `A2A_AGENT_URL` in `env/.env.<environment>` (default `http://localhost:9999/`): start
+  `04-maf-py-a2a/a2a-maf-server.py` first. On Azure the URL must be reachable from App Service,
+  so `localhost` does not work there.
+- `ENABLE_STREAMING`, as in 05: `reply_streaming()` forwards each `A2AAgent.run(..., stream=True)`
+  update to `context.streaming_response`; `reply_single_message()` sends the whole answer at once.
+- The `A2AAgent` is built from the real Agent Card (`A2ACardResolver`): with `url=` only it uses a
+  minimal card with `capabilities.streaming=false` and never streams.
+- The A2A call has no authentication (the 04 server does not require it).
 
 ## Git preparation
 

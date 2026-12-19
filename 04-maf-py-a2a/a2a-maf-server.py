@@ -6,7 +6,7 @@ from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
 from a2a.utils.constants import PROTOCOL_VERSION_CURRENT
 from agent_framework import Agent
 from agent_framework.a2a import A2AExecutor
-from agent_framework.openai import OpenAIChatClient
+from agent_framework.openai import OpenAIChatCompletionClient
 from azure.identity import DefaultAzureCredential, AzureCliCredential
 from dotenv import load_dotenv
 from starlette.applications import Starlette
@@ -23,9 +23,33 @@ PORT = 9999
 CAMPAIGN_BRIEF = "sector=Travel; impressions:9200000"
 
 # --- Agent logic ---
+# --- Deterministic pricing logic: base CPM per sector ---
+CPM_BASE = {"Automotive": 18.0, "Finance": 22.0, "FMCG": 12.0,
+            "Travel": 16.0, "Telco": 14.0, "default": 15.0}
+
 def quote(brief: str) -> str:
-    """Return a quote for the given brief."""
-    return f"Quote for: {brief}"
+    """Calculate a campaign quote from a sector and a number of impressions.
+
+    The brief must use semicolon-separated ``key=value`` pairs. The function
+    applies the sector's CPM rate, or the default rate for an unknown sector.
+
+    Args:
+        brief: Campaign details containing the sector and impressions.
+
+    Returns:
+        A formatted quote with the impressions, CPM rate, and total price.
+
+    Example:
+        ``quote("sector=Travel; impressions=9200000")`` returns
+        ``"Quote - sector Travel: 9,200,000 impressions x CPM 16.0 EUR = 147,200 EUR."``
+    """
+    parts = dict(p.split("=") for p in brief.replace(" ", "").split(";") if "=" in p)
+    sector = parts.get("sector", "default")
+    impressions = float(parts.get("impressions", 5_000_000))
+    cpm = CPM_BASE.get(sector, CPM_BASE["default"])
+    price = impressions / 1000 * cpm
+    return (f"Quote - sector {sector}: {impressions:,.0f} impressions "
+            f"x CPM {cpm} EUR = {price:,.0f} EUR.")
 
 
 # --- Minimal Agent Card ---
@@ -40,7 +64,7 @@ agent_card = AgentCard(
             protocol_version=PROTOCOL_VERSION_CURRENT,
         ),
     ],
-    capabilities=AgentCapabilities(streaming=False),
+    capabilities=AgentCapabilities(streaming=True),
     default_input_modes=["text"],
     default_output_modes=["text"],
     skills=[
@@ -61,7 +85,7 @@ credential = DefaultAzureCredential(
 )
 
 agent = Agent(
-    client=OpenAIChatClient(
+    client=OpenAIChatCompletionClient(
         model=os.environ["AZURE_OPENAI_CHAT_DEPLOYMENT_NAME"],
         credential=credential,
     ),
@@ -72,7 +96,7 @@ agent = Agent(
 
 # --- Server ---
 handler = DefaultRequestHandler(
-    agent_executor=A2AExecutor(agent),
+    agent_executor=A2AExecutor(agent, stream=True),
     task_store=InMemoryTaskStore(),
     agent_card=agent_card,
 )

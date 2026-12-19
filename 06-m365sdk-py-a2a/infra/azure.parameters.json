@@ -1,0 +1,24 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "resourceBaseName": {
+      "value": "bot${{RESOURCE_SUFFIX}}"
+    },
+    "a2aAgentUrl": {
+      "value": "${{A2A_AGENT_URL}}"
+    },
+    "enableStreaming": {
+      "value": "${{ENABLE_STREAMING}}"
+    },
+    "webAppSKU": {
+      "value": "B1"
+    },
+    "botDisplayName": {
+      "value": "m365sdk-py-a2a"
+    },
+    "linuxFxVersion": {
+      "value": "PYTHON|3.11"
+    }
+  }
+}
