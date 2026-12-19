@@ -4,8 +4,14 @@
 param resourceBaseName string
 
 @secure()
-@description('Required in your bot project to access Azure OpenAI service. You can get it from Azure Portal > OpenAI > Keys > Key1 > Resource Management > Endpoint')  
+@description('Azure OpenAI key, used when azureOpenaiAuthType is api_key. You can get it from Azure Portal > OpenAI > Keys > Key1 > Resource Management > Endpoint')  
 param azureOpenaiKey string
+@allowed([
+  'api_key'
+  'entra_id'
+])
+@description('entra_id uses the bot managed identity, which needs the Cognitive Services OpenAI User role')
+param azureOpenaiAuthType string = 'api_key'
 param azureOpenaiModelDeploymentName string
 param azureOpenaiEndpoint string
 
@@ -86,6 +92,14 @@ resource webApp 'Microsoft.Web/sites@2021-02-01' = {
         {
           name: 'AZURE_OPENAI_ENDPOINT'
           value: azureOpenaiEndpoint
+        }
+        {
+          name: 'AZURE_OPENAI_AUTH_TYPE'
+          value: azureOpenaiAuthType
+        }
+        {
+          name: 'RUNNING_ON_AZURE'
+          value: '1'
         }
         {
           name: 'BOT_TENANT_ID'

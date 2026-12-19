@@ -17,6 +17,7 @@ from microsoft_agents.activity import (
 from microsoft_agents.hosting.aiohttp import CloudAdapter
 from microsoft_agents.authentication.msal import MsalConnectionManager
 from openai import AzureOpenAI
+from azure.identity import AzureCliCredential, ManagedIdentityCredential, get_bearer_token_provider
 
 from config import Config
 
@@ -26,11 +27,29 @@ load_dotenv()
 config = Config(os.environ)
 agents_sdk_config = load_configuration_from_env(os.environ)
 
+# Azure OpenAI authentication, selected by AZURE_OPENAI_AUTH_TYPE:
+# - api_key: AZURE_OPENAI_API_KEY (template default);
+# - entra_id: the bot's user-assigned managed identity on Azure,
+#   the `az login` user locally.
+if config.azure_openai_auth_type == "api_key":
+    auth = {"api_key": config.azure_openai_api_key}
+else:
+    credential = (
+        ManagedIdentityCredential(client_id=config.managed_identity_client_id)
+        if config.running_on_azure
+        else AzureCliCredential()
+    )
+    auth = {
+        "azure_ad_token_provider": get_bearer_token_provider(
+            credential, "https://cognitiveservices.azure.com/.default"
+        )
+    }
+
 client = AzureOpenAI(
     api_version="2024-12-01-preview",
-    api_key=config.azure_openai_api_key,
     azure_endpoint=config.azure_openai_endpoint,
     azure_deployment=config.azure_openai_deployment_name,
+    **auth,
 )
 
 system_prompt = "You are an AI agent that can chat with users."

@@ -8,6 +8,9 @@
     "azureOpenaiKey": {
       "value": "${{SECRET_AZURE_OPENAI_API_KEY}}"
     },
+    "azureOpenaiAuthType": {
+      "value": "${{AZURE_OPENAI_AUTH_TYPE}}"
+    },
     "azureOpenaiModelDeploymentName" : {
       "value": "${{AZURE_OPENAI_DEPLOYMENT_NAME}}"
     },

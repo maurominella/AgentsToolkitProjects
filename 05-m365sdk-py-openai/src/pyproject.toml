@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "azure-identity>=1.27.1",
     "microsoft-agents-authentication-msal>=1.11.0",
     "microsoft-agents-hosting-aiohttp>=1.11.0",
     "openai>=3.74.1",
