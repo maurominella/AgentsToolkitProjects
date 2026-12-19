@@ -87,7 +87,7 @@ app.on('message', async ({ send, stream, activity }) => {
       // back to the group chat
       const response = await prompt.send(activity.text);
       const responseActivity = new MessageActivityInput(response.content).addAiGenerated().addFeedback();
-      await (responseActivity);
+      await send(responseActivity);
     } else {
         await prompt.send(activity.text, {
           onChunk: (chunk) => {
