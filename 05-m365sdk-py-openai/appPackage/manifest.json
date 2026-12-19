@@ -14,12 +14,12 @@
         "outline": "outline.png"
     },
     "name": {
-        "short": "m365agent-a2a-py${{APP_NAME_SUFFIX}}",
-        "full": "full name for m365agent-a2a-py"
+        "short": "m365agent-openai-python${{APP_NAME_SUFFIX}}",
+        "full": "full name for m365agent-openai-python"
     },
     "description": {
-        "short": "short description for m365agent-a2a-py",
-        "full": "full description for m365agent-a2a-py"
+        "short": "short description for m365agent-openai-python",
+        "full": "full description for m365agent-openai-python"
     },
     "accentColor": "#FFFFFF",
     "supportsChannelFeatures": "tier1",

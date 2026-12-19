@@ -16,7 +16,7 @@ from microsoft_agents.activity import (
 )
 from microsoft_agents.hosting.aiohttp import CloudAdapter
 from microsoft_agents.authentication.msal import MsalConnectionManager
-from openai import AsyncAzureOpenAI
+from openai import AzureOpenAI
 
 from config import Config
 
@@ -26,7 +26,7 @@ load_dotenv()
 config = Config(os.environ)
 agents_sdk_config = load_configuration_from_env(os.environ)
 
-client = AsyncAzureOpenAI(
+client = AzureOpenAI(
     api_version="2024-12-01-preview",
     api_key=config.azure_openai_api_key,
     azure_endpoint=config.azure_openai_endpoint,
@@ -95,9 +95,7 @@ async def on_message(context: TurnContext, _state: TurnState):
         _supports_files_warned = True
         await context.send_activity(_supports_files_warning)
     # Echo back users request
-    stream = context.streaming_response
-    stream.queue_informative_update("Processing your message...")
-    events = await client.chat.completions.create(
+    result = client.chat.completions.create(
         messages=[
             {
                 "role": "system",
@@ -109,14 +107,13 @@ async def on_message(context: TurnContext, _state: TurnState):
             },
         ],
         model="",
-        stream=True,
     )
-    async for event in events:
-        if event.choices and event.choices[0].delta.content:
-            stream.queue_text_chunk(event.choices[0].delta.content)
-    stream.set_generated_by_ai_label(True)
-    await stream.end_stream()
     
+    answer = ""
+    for choice in result.choices:
+        answer += choice.message.content or ""
+    
+    await context.send_activity(answer)
 
 @agent_app.error
 async def on_error(context: TurnContext, error: Exception):

@@ -11,7 +11,7 @@ provision:
   - uses: teamsApp/create
     with:
       # app name
-      name: m365agent-a2a-py${{APP_NAME_SUFFIX}}
+      name: m365agent-openai-python${{APP_NAME_SUFFIX}}
     # Write the information of created resources into environment file for
     # the specified environment variable(s).
     writeToEnvironmentFile:
@@ -114,4 +114,4 @@ publish:
     # the specified environment variable(s).
     writeToEnvironmentFile:
       publishedAppId: TEAMS_APP_PUBLISHED_APP_ID
-projectId: 1b8f3d97-9e8a-418d-a990-186fb8d207e1
+projectId: 94c590f0-42b4-4af2-a1ca-306e0324c174

@@ -7,6 +7,6 @@ requires-python = ">=3.13"
 dependencies = [
     "microsoft-agents-authentication-msal>=1.11.0",
     "microsoft-agents-hosting-aiohttp>=1.11.0",
-    "openai>=3.74.0",
+    "openai>=3.74.1",
     "python-dotenv>=1.2.4",
 ]

@@ -8,18 +8,24 @@ Projects may use TypeScript, Python, or .NET.
 
 ## Projects
 
-All four projects are Teams custom engine agents (bots) built from the Agents
-Toolkit "AI Chat Agent" TypeScript template. They stream answers in personal
-chats and send a single reply in group chats.
+Folder names follow the pattern `NN-<sdk>-<language>-<what>`:
+
+- `teams-ts`: Teams custom engine agents (bots) in TypeScript, built from the Agents Toolkit
+  "AI Chat Agent" template with the Teams SDK (`@microsoft/teams.*`). They stream answers in
+  personal chats and send a single reply in group chats.
+- `maf-py`: Python samples built with Microsoft Agent Framework (MAF).
+- `m365sdk-py`: Python custom engine agents built with the Microsoft 365 Agents SDK
+  (`microsoft-agents-*`).
 
 | Folder | What it calls | How |
 |---|---|---|
-| [01-m365agent-openai-sdk](01-m365agent-openai-sdk) | Azure OpenAI deployment | Teams AI SDK (`ChatPrompt` + `OpenAIChatModel`) |
-| [02-m365agent-foundry](02-m365agent-foundry) | Microsoft Foundry prompt agent | `openai` SDK, Responses API |
-| [03-m365agent-openai-http](03-m365agent-openai-http) | Azure OpenAI deployment | Custom HTTP calls with `fetch()` |
-| [04-m365agent-a2a](04-m365agent-a2a) | Remote agent over A2A | `@a2a-js/sdk` client, Agent2Agent protocol |
+| [01-teams-ts-openai-sdk](01-teams-ts-openai-sdk) | Azure OpenAI deployment | Teams AI SDK (`ChatPrompt` + `OpenAIChatModel`) |
+| [02-teams-ts-foundry](02-teams-ts-foundry) | Microsoft Foundry prompt agent | `openai` SDK, Responses API |
+| [03-teams-ts-openai-http](03-teams-ts-openai-http) | Azure OpenAI deployment | Custom HTTP calls with `fetch()` |
+| [04-maf-py-a2a](04-maf-py-a2a) | MAF agent over A2A | MAF `A2AExecutor` server + `A2AAgent` client |
+| [05-m365sdk-py-openai](05-m365sdk-py-openai) | Azure OpenAI deployment | M365 Agents SDK + `openai` SDK (`AzureOpenAI`) |
 
-### 01-m365agent-openai-sdk
+### 01-teams-ts-openai-sdk
 
 Close to the template output, but it uses integrated security (Microsoft Entra ID)
 instead of an API key to call Azure OpenAI:
@@ -31,7 +37,7 @@ instead of an API key to call Azure OpenAI:
 Both identities need the **Cognitive Services OpenAI User** role on the Azure OpenAI
 resource. Token scope: `https://cognitiveservices.azure.com/.default`.
 
-### 02-m365agent-foundry
+### 02-teams-ts-foundry
 
 Replaces the Azure OpenAI call with a call to a Foundry agent through the Responses
 API (`FOUNDRY_AGENT_ENDPOINT`, `FOUNDRY_API_VERSION`). The agent carries its own
@@ -48,40 +54,23 @@ prompt. Token scope: `https://ai.azure.com/.default`. The credential is chosen i
 
 The identity needs the **Azure AI User** role on the Foundry project.
 
-### 03-m365agent-openai-http
+### 03-teams-ts-openai-http
 
 Same scenario as 01, with the same integrated security, but the SDK call is replaced
 by a custom HTTP call to the Azure OpenAI Chat Completions endpoint. It parses the
 Server-Sent Events stream itself, forwarding chunks to Teams as they arrive.
 
-### 04-m365agent-a2a
-
-Forwards each message to a remote agent through the Agent2Agent (A2A) protocol, using the
-official `@a2a-js/sdk` client (the same SDK used by the A2A guide on Microsoft Learn), and
-streams the agent's reply back to Teams. The SDK handles Agent Card discovery, JSON-RPC
-and Server-Sent Events, so there is no custom HTTP or SSE code.
-
-The bot sends a bearer token to the remote agent. `A2A_AUTH_MODE` selects it:
-
-- `entra`: an Entra ID access token for the agent's API (`A2A_AGENT_SCOPE`), from
-  `AzureCliCredential` locally or the bot's managed identity on Azure;
-- `static`: a shared token, for a quick smoke test.
-
-A local A2A test agent (`a2a-test-agent/`) starts with F5. It streams its reply word by
-word and validates the token, so streaming and authentication can be verified end to end.
-
-
-### 04-A2A-samples
+### 04-maf-py-a2a
 
 A minimal A2A server and client in Python, both built with Microsoft Agent Framework (MAF):
 
-- [a2a-maf-server.py](04-A2A-samples/a2a-maf-server.py): a MAF `Agent` (Azure OpenAI) with a
+- [a2a-maf-server.py](04-maf-py-a2a/a2a-maf-server.py): a MAF `Agent` (Azure OpenAI) with a
   `quote` tool, exposed over A2A through `A2AExecutor` on `http://localhost:9999`;
-- [a2a-maf-client.py](04-A2A-samples/a2a-maf-client.py): calls the server through `A2AAgent`.
+- [a2a-maf-client.py](04-maf-py-a2a/a2a-maf-client.py): calls the server through `A2AAgent`.
 
 #### Libraries
 
-Pinned in [requirements.txt](04-A2A-samples/requirements.txt):
+Pinned in [requirements.txt](04-maf-py-a2a/requirements.txt):
 
 | Library | Purpose |
 |---|---|
@@ -98,7 +87,7 @@ Pinned in [requirements.txt](04-A2A-samples/requirements.txt):
 1. Navigate to the folder:
 
    ```bash
-   cd ~/git_repos/AgentsToolkitProjects/04-A2A-samples
+   cd ~/git_repos/AgentsToolkitProjects/04-maf-py-a2a
    ```
 
 2. Initialise a uv project on Python 3.13:
@@ -155,7 +144,7 @@ dependencies and could pick newer versions.
 1. Navigate to the folder (`pyproject.toml`, `uv.lock` and `.python-version` are already there):
 
    ```bash
-   cd ~/git_repos/AgentsToolkitProjects/04-A2A-samples
+   cd ~/git_repos/AgentsToolkitProjects/04-maf-py-a2a
    ```
 
 2. Create `.venv` and install exactly what is in `uv.lock`. `--frozen` uses the lock as-is and
@@ -179,6 +168,14 @@ dependencies and could pick newer versions.
    ```
 
 To upgrade on purpose later, run `uv lock --upgrade`, test, then commit the new `uv.lock`.
+
+### 05-m365sdk-py-openai
+
+Python custom engine agent generated by the Agents Toolkit wizard with the Microsoft 365
+Agents SDK (`microsoft-agents-hosting-aiohttp`, `microsoft-agents-authentication-msal`). It calls
+Azure OpenAI through the `openai` SDK (`AzureOpenAI`), as generated by the template: with an API
+key (`AZURE_OPENAI_API_KEY`) and without streaming. Integrated security (Entra ID), as in 01, is
+not implemented yet.
 
 ## Git preparation
 
