@@ -72,62 +72,114 @@ word and validates the token, so streaming and authentication can be verified en
 
 
 ### 04-A2A-samples
-#### Environment preparation
-# 1. Navigate to the folder
-cd ~/git_repos/AgentsToolkitProjects/04-A2A-samples
 
-# 2. Initialise a uv project on Python 3.13
-uv init . --python 3.13
+A minimal A2A server and client in Python, both built with Microsoft Agent Framework (MAF):
 
-# 3. Create the local virtual environment
-uv venv
+- [a2a-maf-server.py](04-A2A-samples/a2a-maf-server.py): a MAF `Agent` (Azure OpenAI) with a
+  `quote` tool, exposed over A2A through `A2AExecutor` on `http://localhost:9999`;
+- [a2a-maf-client.py](04-A2A-samples/a2a-maf-client.py): calls the server through `A2AAgent`.
 
-# 4. Activate it (Windows/WSL, Linux, and macOS)
-source .venv/bin/activate
+#### Libraries
 
-# 5. Install the dependencies (note --active; do NOT use --prerelease=allow: it pulls httpx 1.0.dev, which breaks a2a-sdk)
-#    Libraries (pinned in requirements.txt):
-#    - agent-framework-a2a     MAF A2A integration (A2AExecutor / A2AAgent) + MAF core
-#    - agent-framework-openai  MAF OpenAIChatClient (Azure OpenAI)
-#    - a2a-sdk[http-server]    A2A protocol: Agent Card, JSON-RPC routes, Starlette
-#    - openai                  OpenAI / Azure OpenAI SDK
-#    - azure-identity          AzureCliCredential (Entra ID auth, requires `az login`)
-#    - uvicorn                 ASGI server that hosts the A2A agent
-#    - python-dotenv           loads AZURE_OPENAI_ENDPOINT / AZURE_OPENAI_CHAT_DEPLOYMENT_NAME from .env
-either:
-- uv add --active -r requirements.txt
-or:
-- uv add --active agent-framework-a2a==1.0.0b261215 agent-framework-openai==1.19.1 "a2a-sdk[http-server]==1.4.1" azure-identity==1.27.1 uvicorn==0.58.0 openai==3.74.1 python-dotenv==1.2.4
+Pinned in [requirements.txt](04-A2A-samples/requirements.txt):
 
-# 6. Confirm what got installed
-uv pip list
+| Library | Purpose |
+|---|---|
+| `agent-framework-a2a` | MAF A2A integration (`A2AExecutor`, `A2AAgent`) + MAF core |
+| `agent-framework-openai` | MAF `OpenAIChatClient` (Azure OpenAI) |
+| `a2a-sdk[http-server]` | A2A protocol: Agent Card, JSON-RPC routes, Starlette |
+| `openai` | OpenAI / Azure OpenAI SDK |
+| `azure-identity` | Entra ID authentication (requires `az login`) |
+| `uvicorn` | ASGI server that hosts the A2A agent |
+| `python-dotenv` | loads `AZURE_OPENAI_ENDPOINT` and `AZURE_OPENAI_CHAT_DEPLOYMENT_NAME` from `.env` |
 
-# 7. (Only when a pyproject.toml already exists) sync the environment
-uv sync --active
+#### Environment preparation (first time)
 
-# 8. Deactivate when finished
-deactivate
+1. Navigate to the folder:
+
+   ```bash
+   cd ~/git_repos/AgentsToolkitProjects/04-A2A-samples
+   ```
+
+2. Initialise a uv project on Python 3.13:
+
+   ```bash
+   uv init . --python 3.13
+   ```
+
+3. Create the local virtual environment and activate it (Windows/WSL, Linux, and macOS):
+
+   ```bash
+   uv venv
+   source .venv/bin/activate
+   ```
+
+4. Install the dependencies, either from the requirements file:
+
+   ```bash
+   uv add --active -r requirements.txt
+   ```
+
+   or directly:
+
+   ```bash
+   uv add --active agent-framework-a2a==1.0.0b261215 agent-framework-openai==1.19.1 "a2a-sdk[http-server]==1.4.1" azure-identity==1.27.1 uvicorn==0.58.0 openai==3.74.1 python-dotenv==1.2.4
+   ```
+
+   Do **not** add `--prerelease=allow`: it pulls `httpx 1.0.dev`, which breaks `a2a-sdk`.
+
+5. Confirm what got installed:
+
+   ```bash
+   uv pip list
+   ```
+
+6. When a `pyproject.toml` already exists, sync the environment:
+
+   ```bash
+   uv sync --active
+   ```
+
+7. Deactivate when finished:
+
+   ```bash
+   deactivate
+   ```
 
 #### Recreate the identical environment from uv.lock (e.g. after a fresh clone)
-uv.lock (committed) pins every package, including transitive ones such as httpx, to the exact version and hash.
-Do NOT run steps 2-5 again: uv init / uv add would re-resolve and possibly pick newer versions.
 
-# 1. Navigate to the folder (pyproject.toml, uv.lock and .python-version are already there)
-cd ~/git_repos/AgentsToolkitProjects/04-A2A-samples
+The committed `uv.lock` pins every package, including transitive ones such as `httpx`, to an
+exact version and hash. Do **not** repeat `uv init` / `uv add`: they would re-resolve the
+dependencies and could pick newer versions.
 
-# 2. Create .venv and install exactly what is in uv.lock
-#    --frozen: use uv.lock as-is, never update it (fails if a package is missing from the lock)
-#    uv installs Python 3.13 from .python-version if it is not available yet
-uv sync --frozen
+1. Navigate to the folder (`pyproject.toml`, `uv.lock` and `.python-version` are already there):
 
-# 3. Create your local .env from the template and fill in the values
-cp .env.sample .env
+   ```bash
+   cd ~/git_repos/AgentsToolkitProjects/04-A2A-samples
+   ```
 
-# 4. Run the server and, from a second terminal, the client
-uv run python a2a-maf-server.py
-uv run python a2a-maf-client.py
+2. Create `.venv` and install exactly what is in `uv.lock`. `--frozen` uses the lock as-is and
+   never updates it; uv installs Python 3.13 from `.python-version` if needed:
 
-# To upgrade on purpose later: uv lock --upgrade, test, then commit the new uv.lock
+   ```bash
+   uv sync --frozen
+   ```
+
+3. Create your local `.env` from the template and fill in the values:
+
+   ```bash
+   cp .env.sample .env
+   ```
+
+4. Run the server and, from a second terminal, the client:
+
+   ```bash
+   uv run python a2a-maf-server.py
+   uv run python a2a-maf-client.py
+   ```
+
+To upgrade on purpose later, run `uv lock --upgrade`, test, then commit the new `uv.lock`.
+
 ## Git preparation
 
 Run from this folder, before initializing Git or creating the GitHub repository.
@@ -150,6 +202,6 @@ modifications, and deletions. From a subfolder, `git add .` only stages that
 subfolder, while `git add -A` stages the entire repository.
 
 The shared [.gitignore](.gitignore) excludes dependencies, build outputs, local
-Toolkit state, and `.env*.user` files for TypeScript, Python, and .NET projects.
-Environment files without the `.user` suffix remain eligible for version control:
+Toolkit state, `.env` files and `.env*.user` files for TypeScript, Python, and .NET
+projects. Other environment files (e.g. `env/.env.local`, `.env.sample`) are committed:
 check that they contain no secrets before committing to this public repository.
