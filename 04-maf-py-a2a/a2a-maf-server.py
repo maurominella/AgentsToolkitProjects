@@ -2,7 +2,15 @@ import os, asyncio, uvicorn
 from a2a.server.request_handlers import DefaultRequestHandler
 from a2a.server.routes import create_agent_card_routes, create_jsonrpc_routes
 from a2a.server.tasks import InMemoryTaskStore
-from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill
+from a2a.types import (
+    AgentCapabilities,
+    AgentCard,
+    AgentInterface,
+    AgentSkill,
+    HTTPAuthSecurityScheme,
+    SecurityRequirement,
+    SecurityScheme,
+)
 from a2a.utils.constants import PROTOCOL_VERSION_CURRENT
 from agent_framework import Agent
 from agent_framework.a2a import A2AExecutor
@@ -13,6 +21,8 @@ from starlette.applications import Starlette
 from starlette.responses import FileResponse
 from starlette.routing import Route
 
+from entra_auth import EntraIdAuthMiddleware
+
 load_dotenv()
 
 TEST = False
@@ -21,6 +31,11 @@ FAVICON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "favicon.ico"
 HOST = "localhost"
 PORT = 9999
 CAMPAIGN_BRIEF = "sector=Travel; impressions:9200000"
+
+# A2A authentication: "none" or "entra_id" (bearer token for the Entra ID app registration)
+A2A_AUTH_TYPE = os.environ.get("A2A_AUTH_TYPE", "none")
+if A2A_AUTH_TYPE not in ("none", "entra_id"):
+    raise ValueError(f"A2A_AUTH_TYPE must be none or entra_id, not {A2A_AUTH_TYPE!r}")
 
 # --- Agent logic ---
 # --- Deterministic pricing logic: base CPM per sector ---
@@ -65,6 +80,25 @@ agent_card = AgentCard(
         ),
     ],
     capabilities=AgentCapabilities(streaming=True),
+    # Tell clients that a bearer token with the a2a_access scope is required
+    security_schemes={
+        "entra_id": SecurityScheme(
+            http_auth_security_scheme=HTTPAuthSecurityScheme(
+                scheme="Bearer",
+                bearer_format="JWT",
+                description="Microsoft Entra ID access token",
+            )
+        )
+    }
+    if A2A_AUTH_TYPE == "entra_id"
+    else None,
+    security_requirements=[
+        SecurityRequirement(
+            schemes={"entra_id": {"list": [f"{os.environ['A2A_AUTH_AUDIENCE']}/{os.environ['A2A_AUTH_SCOPE']}"]}}
+        )
+    ]
+    if A2A_AUTH_TYPE == "entra_id"
+    else None,
     default_input_modes=["text"],
     default_output_modes=["text"],
     skills=[
@@ -108,6 +142,16 @@ app = Starlette(
         Route("/favicon.ico", lambda request: FileResponse(FAVICON)),
     ]
 )
+
+if A2A_AUTH_TYPE == "entra_id":
+    # The Agent Card stays public (clients read it to discover the auth requirements)
+    app.add_middleware(
+        EntraIdAuthMiddleware,
+        tenant_id=os.environ["A2A_AUTH_TENANT_ID"],
+        audience=os.environ["A2A_AUTH_AUDIENCE"],
+        required_scope=os.environ["A2A_AUTH_SCOPE"],
+        public_paths={"/.well-known/agent-card.json", "/favicon.ico"},
+    )
 
 if TEST:
     # --- Example usage of the agent ---

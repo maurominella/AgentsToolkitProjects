@@ -5,17 +5,11 @@
     "resourceBaseName": {
       "value": "bot${{RESOURCE_SUFFIX}}"
     },
-    "azureOpenAIEndpoint": {
-      "value": "${{AZURE_OPENAI_ENDPOINT}}"
-    },
-    "azureOpenAIDeploymentName": {
-      "value": "${{AZURE_OPENAI_DEPLOYMENT_NAME}}"
-    },
     "webAppSKU": {
       "value": "B1"
     },
     "botDisplayName": {
-      "value": "m365agent-openai-http"
+      "value": "teams-ts-echo"
     }
   }
 }

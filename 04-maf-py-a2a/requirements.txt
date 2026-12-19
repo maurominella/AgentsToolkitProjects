@@ -6,6 +6,7 @@ a2a-sdk[http-server]==1.4.1
 # --- Azure OpenAI (model access + Entra ID auth) ---
 openai==3.74.1
 azure-identity==1.27.1
+pyjwt[crypto]==2.15.1
 
 # --- A2A server + .env variables ---
 uvicorn==0.58.0

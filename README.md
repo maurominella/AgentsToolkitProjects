@@ -10,9 +10,9 @@ Projects may use TypeScript, Python, or .NET.
 
 Folder names follow the pattern `NN-<sdk>-<language>-<what>`:
 
-- `teams-ts`: Teams custom engine agents (bots) in TypeScript, built from the Agents Toolkit
-  "AI Chat Agent" template with the Teams SDK (`@microsoft/teams.*`). They stream answers in
-  personal chats and send a single reply in group chats.
+- `teams-ts`: Teams custom engine agents (bots) in TypeScript with the Teams SDK
+  (`@microsoft/teams.*`), built from the Agents Toolkit templates. 01 and 02 stream answers in
+  personal chats and send a single reply in group chats; 03 is a plain echo bot.
 - `maf-py`: Python samples built with Microsoft Agent Framework (MAF).
 - `m365sdk-py`: Python custom engine agents built with the Microsoft 365 Agents SDK
   (`microsoft-agents-*`).
@@ -21,7 +21,7 @@ Folder names follow the pattern `NN-<sdk>-<language>-<what>`:
 |---|---|---|
 | [01-teams-ts-openai-sdk](01-teams-ts-openai-sdk) | Azure OpenAI deployment | Teams AI SDK (`ChatPrompt` + `OpenAIChatModel`) |
 | [02-teams-ts-foundry](02-teams-ts-foundry) | Microsoft Foundry prompt agent | `openai` SDK, Responses API |
-| [03-teams-ts-openai-http](03-teams-ts-openai-http) | Azure OpenAI deployment | Custom HTTP calls with `fetch()` |
+| [03-teams-ts-echo](03-teams-ts-echo) | Nothing (echo) | Teams SDK only, no LLM |
 | [04-maf-py-a2a](04-maf-py-a2a) | MAF agent over A2A | MAF `A2AExecutor` server + `A2AAgent` client |
 | [05-m365sdk-py-openai](05-m365sdk-py-openai) | Azure OpenAI deployment | M365 Agents SDK + `openai` SDK (`AsyncAzureOpenAI`) |
 | [06-m365sdk-py-a2a](06-m365sdk-py-a2a) | A2A agent of 04-maf-py-a2a | M365 Agents SDK + MAF `A2AAgent` client |
@@ -55,11 +55,11 @@ prompt. Token scope: `https://ai.azure.com/.default`. The credential is chosen i
 
 The identity needs the **Azure AI User** role on the Foundry project.
 
-### 03-teams-ts-openai-http
+### 03-teams-ts-echo
 
-Same scenario as 01, with the same integrated security, but the SDK call is replaced
-by a custom HTTP call to the Azure OpenAI Chat Completions endpoint. It parses the
-Server-Sent Events stream itself, forwarding chunks to Teams as they arrive.
+Minimal Teams SDK agent: it answers every message with `Echo: <text>`, without LLM or external
+calls. It keeps only the bot authentication (managed identity on Azure), so it shows the bare
+structure of a Teams agent before adding a model or a remote agent.
 
 ### 04-maf-py-a2a
 
@@ -74,6 +74,21 @@ The server streams (`AgentCapabilities(streaming=True)` + `A2AExecutor(agent, st
 uses `OpenAIChatCompletionClient` (Chat Completions). With `OpenAIChatClient` (Responses API) the
 final `output_text.done` event is forwarded by `A2AExecutor` as an `append` artifact update, so
 A2A clients receive the answer twice.
+
+#### Entra ID authentication
+
+`A2A_AUTH_TYPE` in `.env` selects `none` or `entra_id`. With `entra_id`:
+
+- the Agent Card stays public and declares a `Bearer` (JWT) security scheme with the required
+  scope `A2A_AUTH_AUDIENCE/A2A_AUTH_SCOPE` (e.g. `api://<app-id>/a2a_access`);
+- [entra_auth.py](04-maf-py-a2a/entra_auth.py) protects the JSON-RPC endpoint: the token must be
+  signed by Entra ID for `A2A_AUTH_TENANT_ID`, have the API as audience and carry the `a2a_access`
+  scope (`scp`), otherwise the server answers 401/403;
+- the client reads the required scope from the Agent Card and sends an `az login` token, requested
+  as `api://<app-id>/.default` (`AzureCliCredential` works per resource).
+
+Prerequisites: an app registration that exposes the `a2a_access` scope, with the Azure CLI
+(`04b07795-8ddb-461a-bbee-02f9e1bf7b46`) as an authorized client application.
 
 #### Libraries
 
@@ -223,6 +238,9 @@ message to the A2A agent of [04-maf-py-a2a](04-maf-py-a2a) with the Microsoft Ag
   update to `context.streaming_response`; `reply_single_message()` sends the whole answer at once.
 - The `A2AAgent` is built from the real Agent Card (`A2ACardResolver`): with `url=` only it uses a
   minimal card with `capabilities.streaming=false` and never streams.
+- When the Agent Card requires a bearer token, every A2A call carries an `az login` token (see
+  04, *Entra ID authentication*). On Azure a managed identity would get an app-only token with
+  `roles` instead of `scp`, so the 04 server would need an app role check: not implemented yet.
 - The A2A call has no authentication (the 04 server does not require it).
 
 ## Git preparation

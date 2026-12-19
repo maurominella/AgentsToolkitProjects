@@ -3,15 +3,6 @@
 @description('Used to generate names for all resources in this file')
 param resourceBaseName string
 
-@secure()
-param azureOpenAIKey string
-
-@secure()
-param azureOpenAIEndpoint string
-
-@secure()
-param azureOpenAIDeploymentName string
-
 param webAppSKU string
 
 @maxLength(42)
@@ -57,10 +48,6 @@ resource webApp 'Microsoft.Web/sites@2021-02-01' = {
           value: '~22' // Set NodeJS version to 22.x for your site
         }
         {
-          name: 'RUNNING_ON_AZURE'
-          value: '1'
-        }
-        {
           name: 'CLIENT_ID'
           value: identity.properties.clientId
         }
@@ -71,14 +58,6 @@ resource webApp 'Microsoft.Web/sites@2021-02-01' = {
         { 
           name: 'BOT_TYPE' 
           value: 'UserAssignedMsi'
-        }
-        {
-          name: 'AZURE_OPENAI_ENDPOINT'
-          value: azureOpenAIEndpoint
-        }
-        {
-          name: 'AZURE_OPENAI_DEPLOYMENT_NAME'
-          value: azureOpenAIDeploymentName
         }
       ]
       ftpsState: 'FtpsOnly'

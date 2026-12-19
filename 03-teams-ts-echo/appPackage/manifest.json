@@ -14,12 +14,12 @@
         "outline": "outline.png"
     },
     "name": {
-        "short": "m365agent-openai-http${{APP_NAME_SUFFIX}}",
-        "full": "full name for m365agent-openai-http"
+        "short": "teams-ts-echo${{APP_NAME_SUFFIX}}",
+        "full": "full name for teams-ts-echo"
     },
     "description": {
-        "short": "short description for m365agent-openai-http",
-        "full": "full description for m365agent-openai-http"
+        "short": "short description for teams-ts-echo",
+        "full": "full description for teams-ts-echo"
     },
     "accentColor": "#FFFFFF",
     "supportsChannelFeatures": "tier1",

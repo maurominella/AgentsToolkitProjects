@@ -2,3 +2,4 @@ python-dotenv
 microsoft-agents-hosting-aiohttp
 microsoft-agents-authentication-msal
 agent-framework-a2a==1.0.0b261215
+azure-identity

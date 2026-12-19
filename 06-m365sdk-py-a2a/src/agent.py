@@ -19,6 +19,7 @@ from microsoft_agents.authentication.msal import MsalConnectionManager
 import httpx
 from a2a.client import A2ACardResolver
 from agent_framework.a2a import A2AAgent
+from azure.identity.aio import AzureCliCredential
 
 from config import Config
 
@@ -33,17 +34,41 @@ agents_sdk_config = load_configuration_from_env(os.environ)
 _a2a_agent: A2AAgent | None = None
 
 
+class BearerTokenAuth(httpx.Auth):
+    """Adds an Entra ID access token to every request (the credential caches and renews it)."""
+
+    def __init__(self, credential, scopes: list[str]):
+        self.credential = credential
+        self.scopes = scopes
+
+    async def async_auth_flow(self, request):
+        token = await self.credential.get_token(*self.scopes)
+        request.headers["Authorization"] = f"Bearer {token.token}"
+        yield request
+
+
 async def get_a2a_agent() -> A2AAgent:
     """Return the A2A client, built from the remote agent's real Agent Card.
 
     With url= only, A2AAgent uses a minimal card with capabilities.streaming=false
     and never streams, even if the remote agent supports it.
+    When the card requires a bearer token (security_requirements), every call carries
+    an Entra ID token of the `az login` user.
     """
     global _a2a_agent
     if _a2a_agent is None:
         async with httpx.AsyncClient() as http_client:
             agent_card = await A2ACardResolver(http_client, config.a2a_agent_url).get_agent_card()
-        _a2a_agent = A2AAgent(name="A2AAgentClient", agent_card=agent_card)
+
+        # AzureCliCredential works per resource: "<resource>/.default" returns a token
+        # with all the consented scopes of that API (e.g. a2a_access)
+        required = [s for req in agent_card.security_requirements for lst in req.schemes.values() for s in lst.list]
+        scopes = sorted({s.rsplit("/", 1)[0] + "/.default" for s in required})
+        http_client = httpx.AsyncClient(
+            auth=BearerTokenAuth(AzureCliCredential(), scopes) if scopes else None,
+            timeout=httpx.Timeout(10.0, read=60.0),
+        )
+        _a2a_agent = A2AAgent(name="A2AAgentClient", agent_card=agent_card, http_client=http_client)
     return _a2a_agent
 
 
