@@ -70,6 +70,44 @@ The bot sends a bearer token to the remote agent. `A2A_AUTH_MODE` selects it:
 A local A2A test agent (`a2a-test-agent/`) starts with F5. It streams its reply word by
 word and validates the token, so streaming and authentication can be verified end to end.
 
+
+### 04-A2A-samples
+#### Environment preparation
+# 1. Navigate to the folder
+cd ~/git_repos/AgentsToolkitProjects/04-A2A-samples
+
+# 2. Initialise a uv project on Python 3.13
+uv init . --python 3.13
+
+# 3. Create the local virtual environment
+uv venv
+
+# 4. Activate it (Windows/WSL, Linux, and macOS)
+source .venv/bin/activate
+
+# 5. Install the dependencies (note --active; do NOT use --prerelease=allow: it pulls httpx 1.0.dev, which breaks a2a-sdk)
+#    Libraries (pinned in requirements.txt):
+#    - agent-framework-a2a     MAF A2A integration (A2AExecutor / A2AAgent) + MAF core
+#    - agent-framework-openai  MAF OpenAIChatClient (Azure OpenAI)
+#    - a2a-sdk[http-server]    A2A protocol: Agent Card, JSON-RPC routes, Starlette
+#    - openai                  OpenAI / Azure OpenAI SDK
+#    - azure-identity          AzureCliCredential (Entra ID auth, requires `az login`)
+#    - uvicorn                 ASGI server that hosts the A2A agent
+#    - python-dotenv           loads AZURE_OPENAI_ENDPOINT / AZURE_OPENAI_CHAT_DEPLOYMENT_NAME from .env
+either:
+- uv add --active -r requirements.txt
+or:
+- uv add --active agent-framework-a2a==1.0.0b261215 agent-framework-openai==1.19.1 "a2a-sdk[http-server]==1.4.1" azure-identity==1.27.1 uvicorn==0.58.0 openai==3.74.1 python-dotenv==1.2.4
+
+# 6. Confirm what got installed
+uv pip list
+
+# 7. (Only when a pyproject.toml already exists) sync the environment
+uv sync --active
+
+# 8. Deactivate when finished
+deactivate
+
 ## Git preparation
 
 Run from this folder, before initializing Git or creating the GitHub repository.

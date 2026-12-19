@@ -1,0 +1,15 @@
+[project]
+name = "04-a2a-samples"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "a2a-sdk[http-server]==1.4.1",
+    "agent-framework-a2a==1.0.0b261215",
+    "agent-framework-openai==1.19.1",
+    "azure-identity==1.27.1",
+    "openai==3.74.1",
+    "python-dotenv==1.2.4",
+    "uvicorn==0.58.0",
+]
