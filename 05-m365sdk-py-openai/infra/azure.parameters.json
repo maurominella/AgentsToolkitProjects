@@ -11,6 +11,9 @@
     "azureOpenaiAuthType": {
       "value": "${{AZURE_OPENAI_AUTH_TYPE}}"
     },
+    "enableStreaming": {
+      "value": "${{ENABLE_STREAMING}}"
+    },
     "azureOpenaiModelDeploymentName" : {
       "value": "${{AZURE_OPENAI_DEPLOYMENT_NAME}}"
     },

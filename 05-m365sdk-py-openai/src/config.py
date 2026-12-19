@@ -13,6 +13,8 @@ class Config:
         if self.azure_openai_auth_type not in ("api_key", "entra_id"):
             raise ValueError(f"AZURE_OPENAI_AUTH_TYPE must be api_key or entra_id, not {self.azure_openai_auth_type!r}")
         self.azure_openai_api_key = env.get("AZURE_OPENAI_API_KEY", "") # used only with api_key
+        # Stream the answer to Teams/Copilot (true, default) or send it as a single message (false)
+        self.enable_streaming = env.get("ENABLE_STREAMING", "true").lower() == "true"
         self.azure_openai_deployment_name = env["AZURE_OPENAI_DEPLOYMENT_NAME"] # Azure OpenAI model deployment name
         self.azure_openai_endpoint = env["AZURE_OPENAI_ENDPOINT"] # Azure OpenAI endpoint
         # On Azure the bot's user-assigned managed identity is used; BOT_ID is its client ID

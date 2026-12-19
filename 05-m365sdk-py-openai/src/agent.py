@@ -16,8 +16,8 @@ from microsoft_agents.activity import (
 )
 from microsoft_agents.hosting.aiohttp import CloudAdapter
 from microsoft_agents.authentication.msal import MsalConnectionManager
-from openai import AzureOpenAI
-from azure.identity import AzureCliCredential, ManagedIdentityCredential, get_bearer_token_provider
+from openai import AsyncAzureOpenAI
+from azure.identity.aio import AzureCliCredential, ManagedIdentityCredential, get_bearer_token_provider
 
 from config import Config
 
@@ -45,7 +45,8 @@ else:
         )
     }
 
-client = AzureOpenAI(
+# Async client: it does not block the aiohttp event loop while waiting for the model
+client = AsyncAzureOpenAI(
     api_version="2024-12-01-preview",
     azure_endpoint=config.azure_openai_endpoint,
     azure_deployment=config.azure_openai_deployment_name,
@@ -113,26 +114,50 @@ async def on_message(context: TurnContext, _state: TurnState):
     if _supports_files_warning and not _supports_files_warned:
         _supports_files_warned = True
         await context.send_activity(_supports_files_warning)
-    # Echo back users request
-    result = client.chat.completions.create(
-        messages=[
-            {
-                "role": "system",
-                "content": system_prompt,
-            },
-            {
-                "role": "user",
-                "content": context.activity.text,
-            },
-        ],
-        model="",
-    )
-    
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": context.activity.text},
+    ]
+
+    if config.enable_streaming:
+        await reply_streaming(context, messages)
+    else:
+        await reply_single_message(context, messages)
+
+
+async def reply_single_message(context: TurnContext, messages: list[dict]):
+    """No streaming: wait for the whole completion, then send one message."""
+    result = await client.chat.completions.create(messages=messages, model="")
+
     answer = ""
     for choice in result.choices:
         answer += choice.message.content or ""
-    
+
     await context.send_activity(answer)
+
+
+async def reply_streaming(context: TurnContext, messages: list[dict]):
+    """Streaming: forward each OpenAI chunk to the M365 Agents SDK StreamingResponse.
+
+    StreamingResponse handles the channel side: in Teams/Copilot it sends typing
+    activities with the partial text (throttled), then the final message; on channels
+    without streaming support it buffers the chunks and sends a single message.
+    """
+    streaming_response = context.streaming_response
+    streaming_response.set_generated_by_ai_label(True)
+    streaming_response.queue_informative_update("Thinking...")
+
+    try:
+        stream = await client.chat.completions.create(
+            messages=messages, model="", stream=True
+        )
+        async for chunk in stream:
+            # Azure sends chunks without choices (e.g. content filter results)
+            if chunk.choices and chunk.choices[0].delta.content:
+                streaming_response.queue_text_chunk(chunk.choices[0].delta.content)
+    finally:
+        await streaming_response.end_stream()
+
 
 @agent_app.error
 async def on_error(context: TurnContext, error: Exception):

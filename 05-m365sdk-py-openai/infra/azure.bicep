@@ -12,6 +12,12 @@ param azureOpenaiKey string
 ])
 @description('entra_id uses the bot managed identity, which needs the Cognitive Services OpenAI User role')
 param azureOpenaiAuthType string = 'api_key'
+@allowed([
+  'true'
+  'false'
+])
+@description('true streams the answer to Teams/Copilot, false sends a single message')
+param enableStreaming string = 'true'
 param azureOpenaiModelDeploymentName string
 param azureOpenaiEndpoint string
 
@@ -96,6 +102,10 @@ resource webApp 'Microsoft.Web/sites@2021-02-01' = {
         {
           name: 'AZURE_OPENAI_AUTH_TYPE'
           value: azureOpenaiAuthType
+        }
+        {
+          name: 'ENABLE_STREAMING'
+          value: enableStreaming
         }
         {
           name: 'RUNNING_ON_AZURE'
