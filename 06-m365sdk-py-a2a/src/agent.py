@@ -29,7 +29,7 @@ load_dotenv()
 config = Config(os.environ)
 agents_sdk_config = load_configuration_from_env(os.environ)
 
-# Client of the remote A2A agent (04-maf-py-a2a/a2a-maf-server.py), created on the
+# Client of the remote A2A agent (05-maf-py-a2a/a2a-maf-server.py), created on the
 # first message and then reused.
 _a2a_agent: A2AAgent | None = None
 

@@ -1,7 +1,7 @@
 # Overview of the Basic Custom Engine Agent template
 
 This app template is built on top of [Microsoft 365 Agents SDK](https://aka.ms/m365sdkdocs).
-This agent is a bridge: it forwards each user message to a remote agent through the Agent2Agent (A2A) protocol, using the Microsoft Agent Framework `A2AAgent` client, and sends the answer back to Teams/Copilot. The remote agent is [04-maf-py-a2a/a2a-maf-server.py](../04-maf-py-a2a/a2a-maf-server.py).
+This agent is a bridge: it forwards each user message to a remote agent through the Agent2Agent (A2A) protocol, using the Microsoft Agent Framework `A2AAgent` client, and sends the answer back to Teams/Copilot. The remote agent is [05-maf-py-a2a/a2a-maf-server.py](../05-maf-py-a2a/a2a-maf-server.py).
 
 ## Get started with the template
 
@@ -12,7 +12,7 @@ This agent is a bridge: it forwards each user message to a remote agent through 
 > - [Python](https://www.python.org/), version 3.8 to 3.11.
 > - [Python extension](https://code.visualstudio.com/docs/languages/python), version v2024.0.1 or higher.
 > - [Microsoft 365 Agents Toolkit Visual Studio Code Extension](https://aka.ms/teams-toolkit) latest version or [Microsoft 365 Agents Toolkit CLI](https://aka.ms/teams-toolkit-cli).
-> - The A2A agent running: `cd ../04-maf-py-a2a && uv run python a2a-maf-server.py` (listens on `http://localhost:9999`).
+> - The A2A agent running: `cd ../05-maf-py-a2a && uv run python a2a-maf-server.py` (listens on `http://localhost:9999`).
 > - A [Microsoft 365 account for development](https://docs.microsoft.com/microsoftteams/platform/toolkit/accounts).
 
 ### Configurations
