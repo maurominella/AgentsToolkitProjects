@@ -49,3 +49,6 @@ TestResults/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Local secrets / environment values (commit .env.sample as template instead)
+.env

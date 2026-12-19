@@ -108,6 +108,26 @@ uv sync --active
 # 8. Deactivate when finished
 deactivate
 
+#### Recreate the identical environment from uv.lock (e.g. after a fresh clone)
+uv.lock (committed) pins every package, including transitive ones such as httpx, to the exact version and hash.
+Do NOT run steps 2-5 again: uv init / uv add would re-resolve and possibly pick newer versions.
+
+# 1. Navigate to the folder (pyproject.toml, uv.lock and .python-version are already there)
+cd ~/git_repos/AgentsToolkitProjects/04-A2A-samples
+
+# 2. Create .venv and install exactly what is in uv.lock
+#    --frozen: use uv.lock as-is, never update it (fails if a package is missing from the lock)
+#    uv installs Python 3.13 from .python-version if it is not available yet
+uv sync --frozen
+
+# 3. Create your local .env from the template and fill in the values
+cp .env.sample .env
+
+# 4. Run the server and, from a second terminal, the client
+uv run python a2a-maf-server.py
+uv run python a2a-maf-client.py
+
+# To upgrade on purpose later: uv lock --upgrade, test, then commit the new uv.lock
 ## Git preparation
 
 Run from this folder, before initializing Git or creating the GitHub repository.
