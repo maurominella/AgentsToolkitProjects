@@ -35,7 +35,6 @@ const foundry = new AzureOpenAI({
   apiVersion: config.foundryApiVersion,
   azureADTokenProvider,
 });
-
 // specifically for Azure OpenAI integration with Foundry agent - END
 
 
