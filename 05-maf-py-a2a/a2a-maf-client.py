@@ -6,7 +6,7 @@ from agent_framework.a2a import A2AAgent
 from azure.identity.aio import AzureCliCredential
 
 SERVER_URL = "http://localhost:9999/"
-CAMPAIGN_BRIEF = "sector=Automobile; impressions=10200000"
+CAMPAIGN_BRIEF = "sector=Pets; impressions=10200000"
 STREAMING = True
 
 

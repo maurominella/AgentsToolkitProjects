@@ -27,6 +27,7 @@ load_dotenv()
 config = Config(os.environ)
 agents_sdk_config = load_configuration_from_env(os.environ)
 
+# specifically for Azure OpenAI integrated authentication - START
 # Azure OpenAI authentication, selected by AZURE_OPENAI_AUTH_TYPE:
 # - api_key: AZURE_OPENAI_API_KEY (template default);
 # - entra_id: the bot's user-assigned managed identity on Azure,
@@ -52,6 +53,7 @@ client = AsyncAzureOpenAI(
     azure_deployment=config.azure_openai_deployment_name,
     **auth,
 )
+# specifically for Azure OpenAI integrated authentication - END
 
 system_prompt = "You are an AI agent that can chat with users."
 

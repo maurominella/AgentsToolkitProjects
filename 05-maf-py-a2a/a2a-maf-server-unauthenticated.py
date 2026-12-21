@@ -21,7 +21,6 @@ PORT = 9999
 CPM_BASE = {"Automotive": 18.0, "Finance": 22.0, "FMCG": 12.0,
             "Travel": 16.0, "Telco": 14.0, "default": 15.0}
 
-
 def quote(brief: str) -> str:
     """Calculate a campaign quote from a brief like "sector=Travel; impressions=9200000"."""
     parts = dict(p.split("=") for p in brief.replace(" ", "").split(";") if "=" in p)
