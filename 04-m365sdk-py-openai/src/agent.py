@@ -48,7 +48,7 @@ else:
 
 # Async client: it does not block the aiohttp event loop while waiting for the model
 client = AsyncAzureOpenAI(
-    api_version="2024-12-01-preview",
+    api_version="2025-04-01-preview",
     azure_endpoint=config.azure_openai_endpoint,
     azure_deployment=config.azure_openai_deployment_name,
     **auth,
