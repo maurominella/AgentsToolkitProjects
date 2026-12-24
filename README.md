@@ -242,6 +242,11 @@ message to the A2A agent of [05-maf-py-a2a](05-maf-py-a2a) with the Microsoft Ag
   05, *Entra ID authentication*). On Azure a managed identity would get an app-only token with
   `roles` instead of `scp`, so the 05 server would need an app role check: not implemented yet.
 
+## Guides
+
+- [TEAMS-DEBUG-AND-REMOTE-FLOW.md](TEAMS-DEBUG-AND-REMOTE-FLOW.md): what the Toolkit does behind
+  *Debug in Teams* (`local`) and *Launch Remote* (`dev`), and how a Teams message reaches the agent.
+
 ## Git preparation
 
 Run from this folder, before initializing Git or creating the GitHub repository.
