@@ -20,6 +20,7 @@ settings are written to `.localConfigs` instead of `.env`.
   - [Calling downstream services on behalf of the user (SSO + OBO)](#calling-downstream-services-on-behalf-of-the-user-sso--obo)
 - ["Debug in Teams" (environment `local`)](#debug-in-teams-environment-local)
 - ["Launch Remote" (environment `dev`)](#launch-remote-environment-dev)
+- [Beyond testing: publishing](#beyond-testing-publishing)
 
 ## Key concepts
 
@@ -157,6 +158,8 @@ settings, but:
 
 SSO avoids the prompt, always uses the account signed in to Teams, and works in every client.
 
+[Back to contents](#contents)
+
 ## "Debug in Teams" (environment `local`)
 
 Goal: test the agent in the real Teams client **before** deploying it, while the code runs on your
@@ -273,6 +276,34 @@ project root with the values the agent needs at runtime:
   `aud = https://api.botframework.com` (that is, Bot Framework).
 - **7C**: sends the answer to Bot Service, which delivers it to Teams, which shows it to the user.
 
+### 8. Cleanup (start again from scratch)
+
+Provisioning reuses the IDs saved in `env/.env.local`. To repeat it from scratch, delete what it
+created **and** clear those IDs. If you only clear the IDs, provisioning creates new objects and the
+old ones stay behind, orphaned.
+
+1. Stop the debug session: the agent and the tunnel stop.
+2. In Teams, uninstall the app: *Apps* (⊞) → *Manage your apps* → the app → *Uninstall*. Stopping
+   the debugger does not remove it.
+3. In the [Teams Developer Portal](https://dev.teams.microsoft.com/apps), delete the app with ID
+   `TEAMS_APP_ID`, and under *Tools* → *Bot management* delete the bot registration with ID
+   `BOT_ID`.
+4. Delete the Entra app registration of the bot (its service principal is deleted with it):
+
+   ```bash
+   az ad app delete --id <BOT_ID>
+   ```
+
+5. Clear the generated values:
+   - in `env/.env.local`: `TEAMS_APP_ID`, `TEAMS_APP_TENANT_ID`, `BOT_ID`, `BOT_OBJECT_ID`,
+     `BOT_DOMAIN`, `BOT_ENDPOINT`;
+   - in `env/.env.local.user`: `SECRET_BOT_PASSWORD` (keep the Azure OpenAI values);
+   - optionally delete `.env` and `appPackage/build/`, which are regenerated.
+
+The next *Debug in Teams* recreates everything with new IDs.
+
+[Back to contents](#contents)
+
 ## "Launch Remote" (environment `dev`)
 
 Goal: run the agent in Azure, as it will run in production, and test it in Teams.
@@ -317,6 +348,17 @@ Resources created by `infra/azure.bicep`:
 > - The App Service plan SKU (`B1` by default, in `infra/azure.parameters.json`) has a cost.
 > - With API-key authentication, the Azure OpenAI key is stored as a plain application setting.
 >   Prefer Entra ID authentication with the managed identity, or a Key Vault reference.
+> - **After provisioning, the Web App exists but contains no code.** Runtime, application
+>   settings, managed identity and startup command (`gunicorn ... app:app`) are already set, but
+>   `src/` is uploaded only by *Deploy*. Until then the Web App is empty and does not work: the
+>   startup command cannot find `app.py`, so opening its URL probably shows an error such as
+>   *Application Error* rather than the default App Service page. The Azure Bot already points to
+>   it, so messages from Teams fail until you deploy.
+> - **App Service on Linux runs every app in a container.** Here the container uses a
+>   Microsoft-provided Python image: *Deploy* copies the code to `/home/site/wwwroot`, App Service
+>   installs `requirements.txt` and runs the startup command. No Dockerfile is needed. You can also
+>   bring your own Docker image (*Web App for Containers*). App Service on Windows does not use
+>   containers: apps run in a sandbox on the host.
 
 ### 3. Deploy (`m365agents.yml` → `deploy`)
 
@@ -349,9 +391,47 @@ the Bot Framework token (`aud = BOT_ID`, that is, the managed identity client ID
   client secret exists or is stored anywhere.
 - **7C**: sends the answer to Bot Service, which delivers it to Teams.
 
+### 8. Cleanup (start again from scratch)
+
+As in `local`, delete what provisioning created **and** clear the IDs saved in `env/.env.dev`.
+
+1. Delete the four Azure resources created by `infra/azure.bicep`. They share the same name,
+   `bot<RESOURCE_SUFFIX>` (see `BOT_DOMAIN`):
+
+   ```bash
+   RG=<AZURE_RESOURCE_GROUP_NAME>; N=bot<RESOURCE_SUFFIX>
+   az resource delete -g $RG -n $N --resource-type Microsoft.BotService/botServices
+   az webapp delete -g $RG -n $N
+   az appservice plan delete -g $RG -n $N --yes
+   az identity delete -g $RG -n $N
+   ```
+
+   > **Warning**: delete the whole resource group (`az group delete -n $RG`) only if it was
+   > created for this agent alone. A shared resource group may contain other resources, such as
+   > Foundry projects, storage accounts or other bots.
+
+2. Remove the Teams app:
+   - in Teams, uninstall it (*Apps* (⊞) → *Manage your apps* → the app → *Uninstall*);
+   - in the [Teams Developer Portal](https://dev.teams.microsoft.com/apps), delete the app with ID
+     `TEAMS_APP_ID`;
+   - if you published it (`TEAMS_APP_PUBLISHED_APP_ID` is set), also delete it from the Teams
+     admin center (*Teams apps* → *Manage apps*).
+3. Clear the generated values in `env/.env.dev`: `TEAMS_APP_ID`, `TEAMS_APP_TENANT_ID`, `BOT_ID`,
+   `BOT_TENANT_ID`, `BOT_DOMAIN`, `BOT_AZURE_APP_SERVICE_RESOURCE_ID`,
+   `TEAMS_APP_PUBLISHED_APP_ID` and the `CONNECTIONS__...` values (they are outputs of
+   `azure.bicep` and are written again). Clear `RESOURCE_SUFFIX` to get new resource names; keep
+   `AZURE_SUBSCRIPTION_ID` and `AZURE_RESOURCE_GROUP_NAME` to reuse them, or clear them to be asked
+   again.
+
+Then run *Provision*, *Deploy* and, if needed, *Publish* again.
+
+[Back to contents](#contents)
+
 ## Beyond testing: publishing
 
 Both launch modes install the app only for you (sideloading). To make the agent available to other
 users, run **Publish** (`m365agents.yml` → `publish`, `teamsApp/publishAppPackage`): it submits the
 package to the organization catalog, where a Teams administrator must approve it in the Teams admin
 center.
+
+[Back to contents](#contents)
