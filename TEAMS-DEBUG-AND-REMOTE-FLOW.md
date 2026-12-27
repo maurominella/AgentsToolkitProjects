@@ -454,6 +454,11 @@ Teams admin center.
 > - After the approval, users find the app in the Teams store under *Built for your org*. Who can
 >   install it is governed by the app permission policies.
 > - Each new version published with *Publish* must be approved again.
+> - **Increase `version` in `appPackage/manifest.json` before every new *Publish*** of an app that
+>   is already in the catalog (for example `1.0.0` → `1.0.1`), after any change to the manifest or
+>   the package. With the same version, the update is rejected with `Unable to call Graph API. API:
+>   publishTeamsAppUpdate. Error: BadRequest`. Do not confuse it with `manifestVersion`, the schema
+>   version.
 
 ### Make the agent available in Microsoft 365 Copilot
 
@@ -482,7 +487,8 @@ Requirements:
 > `copilotAgents.customEngineAgents` entry is what does it, and it must point to a bot that has the
 > `personal` scope. The template bot already has it.
 
-Then run **Publish** again: it rebuilds the package with the new manifest, updates the app in the
+Then increase `version` in the manifest (see above) and run **Publish** again: it rebuilds the
+package with the new manifest, updates the app in the
 Teams Developer Portal and submits it to the catalog. *Provision* and *Deploy* are not needed,
 because neither the infrastructure nor the code changes. Then approve the new version in the Teams
 admin center. If the previous submission is still pending, check *Last updated* to make sure you
