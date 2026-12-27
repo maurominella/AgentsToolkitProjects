@@ -434,4 +434,60 @@ users, run **Publish** (`m365agents.yml` → `publish`, `teamsApp/publishAppPack
 package to the organization catalog, where a Teams administrator must approve it in the Teams admin
 center.
 
+### Approve the app in the Teams admin center
+
+*Publish* does **not** make the app available yet: it *submits* it, and the Toolkit writes the
+catalog ID to `env/.env.dev` as `TEAMS_APP_PUBLISHED_APP_ID`. At the end it shows the link to the
+Teams admin center.
+
+1. Open the [Teams admin center](https://admin.teams.microsoft.com/policies/manage-apps) →
+   *Teams apps* → *Manage apps*.
+2. Find the app (for example filter by status *Submitted*) and open it.
+3. The app shows **Pending action** under the **Publish** button. This is not an error: the
+   pending action is the administrator's approval. Select **Publish**.
+
+> **Comment**
+> - No permission or setup policy needs to change for the approval.
+> - If the **Publish** button is disabled and a banner says *"We're setting up your new app
+>   management experience... This can take up to 30 minutes"*, the portal is still enabling the
+>   feature: wait, reload the page and try again.
+> - After the approval, users find the app in the Teams store under *Built for your org*. Who can
+>   install it is governed by the app permission policies.
+> - Each new version published with *Publish* must be approved again.
+
+### Make the agent available in Microsoft 365 Copilot
+
+The template manifest describes only a Teams bot (`bots`). To use the same agent also in Microsoft
+365 Copilot as a **custom engine agent**, add `copilotAgents` to `appPackage/manifest.json`:
+
+```json
+"copilotAgents": {
+  "customEngineAgents": [
+    {
+      "type": "bot",
+      "id": "${{BOT_ID}}"
+    }
+  ]
+}
+```
+
+Requirements:
+
+- `id` must match `bots[].botId`, and that bot must include the `personal` scope;
+- the app short name and short description must be defined;
+- the manifest version must support `copilotAgents` (the template uses 1.31, which does).
+
+Then run *Provision* (or at least rebuild and update the package) and *Publish* again, and approve
+the new version in the Teams admin center. Users with a Microsoft 365 Copilot license find the
+agent in the Copilot agent store, and administrators see it under *Agents* in the Microsoft 365
+admin center.
+
+> **Comment**
+> - Without `copilotAgents`, the app is only a Teams app: it appears among the Teams apps and the
+>   *Integrated apps* of the Microsoft 365 admin center, but not as an agent.
+> - Replace the template placeholders ("My App, Inc.", `example.com` URLs, short and full
+>   descriptions) before publishing to the organization.
+> - Being listed as an agent does not add Agent 365 identity or telemetry: those require the
+>   Agent 365 integration (blueprint and Microsoft OpenTelemetry instrumentation).
+
 [Back to contents](#contents)
