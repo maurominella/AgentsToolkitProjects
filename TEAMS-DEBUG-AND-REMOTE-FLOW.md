@@ -477,10 +477,19 @@ Requirements:
 - the app short name and short description must be defined;
 - the manifest version must support `copilotAgents` (the template uses 1.31, which does).
 
-Then run *Provision* (or at least rebuild and update the package) and *Publish* again, and approve
-the new version in the Teams admin center. Users with a Microsoft 365 Copilot license find the
-agent in the Copilot agent store, and administrators see it under *Agents* in the Microsoft 365
-admin center.
+> **Note**: the `personal` scope is a **prerequisite, not a switch**. It enables the one-to-one
+> chat with the bot in Teams, but it does not make the app available in Copilot: the
+> `copilotAgents.customEngineAgents` entry is what does it, and it must point to a bot that has the
+> `personal` scope. The template bot already has it.
+
+Then run **Publish** again: it rebuilds the package with the new manifest, updates the app in the
+Teams Developer Portal and submits it to the catalog. *Provision* and *Deploy* are not needed,
+because neither the infrastructure nor the code changes. Then approve the new version in the Teams
+admin center. If the previous submission is still pending, check *Last updated* to make sure you
+approve the latest version.
+
+Users with a Microsoft 365 Copilot license find the agent in the Copilot agent store, and
+administrators see it under *Agents* in the Microsoft 365 admin center.
 
 > **Comment**
 > - Without `copilotAgents`, the app is only a Teams app: it appears among the Teams apps and the
