@@ -1,9 +1,24 @@
-# Overview of the Basic AI Chatbot template
+# 02-teams-ts-foundry
+
+[Back to the README](../README.md)
+
+Replaces the Azure OpenAI call with a call to a Foundry agent through the Responses
+API (`FOUNDRY_AGENT_ENDPOINT`, `FOUNDRY_API_VERSION`). The agent carries its own
+instructions and model, so the bot only sends the conversation.
+
+The bot calls Foundry with its own identity, so Teams users see no sign-in or consent
+prompt. Token scope: `https://ai.azure.com/.default`. The order in which
+the credential is chosen is described in
+[Direct Foundry Agent Responses API calls](#direct-foundry-agent-responses-api-calls).
+
+The identity needs the **Azure AI User** role on the Foundry project.
+
+## Template instructions
 
 This app template is built on top of [Microsoft Teams SDK](https://aka.ms/teams-ai-library-v2).
 It showcases an agent app that responds to user questions like ChatGPT. This enables your users to talk with the AI agent in Teams.
 
-## Get started with the template
+### Get started with the template
 
 > **Prerequisites**
 >
@@ -25,9 +40,9 @@ It showcases an agent app that responds to user questions like ChatGPT. This ena
 
 ![Basic AI Chatbot](https://github.com/user-attachments/assets/984af126-222b-4c98-9578-0744790b103a)
 
-## What's included in the template
+### What's included in the template
 
-### Direct Foundry Agent Responses API calls
+#### Direct Foundry Agent Responses API calls
 
 [src/app/app.ts](./src/app/app.ts) calls the agent with the `AzureOpenAI` client of the `openai` SDK
 (`responses.create`). The base URL is `FOUNDRY_AGENT_ENDPOINT` without the trailing `/responses`, and
@@ -57,7 +72,7 @@ Keep `strictBindCallApply` enabled in `tsconfig.json`: MSAL's published type dec
 reference TypeScript sources that require typed `.bind()` calls. Disabling it causes
 `unknown` type errors during the deployment build.
 
-## Provision and deploy to Azure
+### Provision and deploy to Azure
 
 1. In `env/.env.dev`, set `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP_NAME`,
    `FOUNDRY_AGENT_ENDPOINT`, and `FOUNDRY_API_VERSION`.
@@ -76,7 +91,7 @@ Do not add an API key to work around it. If Toolkit login errors persist, sign o
 Azure account in the Toolkit, reload the VS Code window, sign in again, and select the
 subscription in the intended tenant before retrying.
 
-### Agent 365 registration
+#### Agent 365 registration
 
 The lifecycle in `m365agents.yml` provisions Azure/Teams resources and publishes to the
 Teams admin center; it does not create an Agent 365 identity blueprint or register the
@@ -110,11 +125,11 @@ The following are Microsoft 365 Agents Toolkit specific project files. You can [
 |`m365agents.local.yml`|This overrides `m365agents.yml` with actions that enable local execution and debugging.|
 |`m365agents.playground.yml`| This overrides `m365agents.yml` with actions that enable local execution and debugging in Microsoft 365 Agents Playground.|
 
-## Extend the template
+### Extend the template
 
 To extend the Basic AI Chatbot template with more AI capabilities, explore [Microsoft Teams SDK documentation](https://aka.ms/m365-agents-toolkit/teams-agent-extend-ai).
 
-## Additional information and references
+### Additional information and references
 
 - [Microsoft 365 Agents Toolkit Documentations](https://docs.microsoft.com/microsoftteams/platform/toolkit/teams-toolkit-fundamentals)
 - [Microsoft 365 Agents Toolkit CLI](https://aka.ms/teamsfx-toolkit-cli)

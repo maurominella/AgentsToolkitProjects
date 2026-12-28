@@ -56,7 +56,7 @@ ne cambia **uno solo**:
 
 ## 01 · Il primo agente Teams: LLM, sicurezza integrata, streaming
 
-**Teams SDK · TypeScript · 12′ · cartella [01-teams-ts-openai-sdk](01-teams-ts-openai-sdk)**
+**Teams SDK · TypeScript · 12′ · cartella [01-teams-ts-openai-sdk](../01-teams-ts-openai-sdk)**
 
 ### Aggancio
 > *"Quanto ci vuole per avere un agente in Teams che risponde con GPT? Contate con me."*
@@ -80,7 +80,7 @@ ne cambia **uno solo**:
    (`addAiGenerated()`) e il **feedback** (`addFeedback()`).
 
 ### Snippet (secondo schermo)
-- Credenziale e token provider: [01 app.ts](01-teams-ts-openai-sdk/src/app/app.ts), blocco
+- Credenziale e token provider: [01 app.ts](../01-teams-ts-openai-sdk/src/app/app.ts), blocco
   `specifically for Azure OpenAI integration … START/END`.
 - Modello con Entra ID: stesso file, `new OpenAIChatModel({ ..., azureADTokenProvider, apiVersion })`.
 - Streaming e chat di gruppo: stesso file, `if (activity.conversation.isGroup) … else … onChunk`.
@@ -98,7 +98,7 @@ ne cambia **uno solo**:
 
 ## 02 · Cambiare cervello: un agente Foundry
 
-**Teams SDK · TypeScript · 7′ · cartella [02-teams-ts-foundry](02-teams-ts-foundry)**
+**Teams SDK · TypeScript · 7′ · cartella [02-teams-ts-foundry](../02-teams-ts-foundry)**
 
 ### Aggancio
 > *"Stesso agente Teams, stesso SDK. Cambiamo solo il cervello: al posto del modello chiamiamo un
@@ -115,7 +115,7 @@ ne cambia **uno solo**:
    Ruolo richiesto: **Azure AI User** sul progetto Foundry.
 
 ### Snippet
-- Credenziale e client Foundry: [02 app.ts](02-teams-ts-foundry/src/app/app.ts),
+- Credenziale e client Foundry: [02 app.ts](../02-teams-ts-foundry/src/app/app.ts),
   `createFoundryCredential()` e `new AzureOpenAI({ baseURL, apiVersion, azureADTokenProvider })`.
 - Streaming dalla Responses API: stesso file, `for await (const event of events)`.
 
@@ -130,7 +130,7 @@ ne cambia **uno solo**:
 
 ## 03 · Lo scheletro: l'echo
 
-**Teams SDK · TypeScript · 4′ · cartella [03-teams-ts-echo](03-teams-ts-echo)**
+**Teams SDK · TypeScript · 4′ · cartella [03-teams-ts-echo](../03-teams-ts-echo)**
 
 ### Aggancio
 > *"Facciamo un esperimento: togliamo l'intelligenza e guardiamo lo scheletro."*
@@ -147,7 +147,7 @@ ne cambia **uno solo**:
 3. F5 → Playground: `ciao` → `Echo: ciao`.
 
 ### Snippet
-- [03 app.ts](03-teams-ts-echo/src/app/app.ts): l'intero file.
+- [03 app.ts](../03-teams-ts-echo/src/app/app.ts): l'intero file.
 - ⚠️ In `m365agents.playground.yml` non lasciare `envs:` vuoto (YAML lo legge come `null` e il
   Toolkit rifiuta il file): qui c'è `PORT: 3979`.
 
@@ -163,7 +163,7 @@ ne cambia **uno solo**:
 
 ## 04 · Cambio di SDK: M365 Agents SDK in Python
 
-**M365 Agents SDK · Python · 12′ · cartella [04-m365sdk-py-openai](04-m365sdk-py-openai)**
+**M365 Agents SDK · Python · 12′ · cartella [04-m365sdk-py-openai](../04-m365sdk-py-openai)**
 
 ### Aggancio
 > *"Stesso problema del 01, altro SDK e altro linguaggio. Vediamo quanto si somigliano, e dove
@@ -189,11 +189,11 @@ ne cambia **uno solo**:
    aggiornamento al secondo, ripiego automatico su un solo messaggio dove lo streaming non c'è.
 
 ### Snippet
-- Autenticazione: [04 agent.py](04-m365sdk-py-openai/src/agent.py), blocco
+- Autenticazione: [04 agent.py](../04-m365sdk-py-openai/src/agent.py), blocco
   `Azure OpenAI authentication, selected by AZURE_OPENAI_AUTH_TYPE`.
 - Streaming: stesso file, `reply_single_message()` e `reply_streaming()`.
-- Switch: [env/.env.playground](04-m365sdk-py-openai/env/.env.playground) e
-  [m365agents.playground.yml](04-m365sdk-py-openai/m365agents.playground.yml).
+- Switch: [env/.env.playground](../04-m365sdk-py-openai/env/.env.playground) e
+  [m365agents.playground.yml](../04-m365sdk-py-openai/m365agents.playground.yml).
 
 ### Trappole da raccontare (fanno sempre colpo)
 - Non lasciare vuoto `SECRET_AZURE_OPENAI_API_KEY`: il Toolkit lo considera una variabile OpenAI
@@ -215,7 +215,7 @@ ne cambia **uno solo**:
 
 ## 05 · Intermezzo: due agenti che si parlano con A2A
 
-**Microsoft Agent Framework · Python · 7′ · cartella [05-maf-py-a2a](05-maf-py-a2a)**
+**Microsoft Agent Framework · Python · 7′ · cartella [05-maf-py-a2a](../05-maf-py-a2a)**
 
 > ℹ️ Questa demo è **già pronta**: non riguarda l'integrazione con Microsoft 365, ma prepara il
 > finale. Va **avviata prima della sessione** (server sulla porta 9999).
@@ -228,12 +228,12 @@ ne cambia **uno solo**:
 1. **Agent Card**: `http://localhost:9999/.well-known/agent-card.json` nel browser. È il
    "biglietto da visita" dell'agente: nome, skill, `capabilities.streaming`, requisiti di
    sicurezza. È **pubblica**.
-2. **Server** ([a2a-maf-server.py](05-maf-py-a2a/a2a-maf-server.py)): un `Agent` MAF con il tool
+2. **Server** ([a2a-maf-server.py](../05-maf-py-a2a/a2a-maf-server.py)): un `Agent` MAF con il tool
    `quote`, esposto con `A2AExecutor(agent, stream=True)`. Due righe per lo streaming:
    `AgentCapabilities(streaming=True)` e `stream=True` sull'executor.
-3. **Protezione Entra ID** ([entra_auth.py](05-maf-py-a2a/entra_auth.py)): middleware che verifica
+3. **Protezione Entra ID** ([entra_auth.py](../05-maf-py-a2a/entra_auth.py)): middleware che verifica
    firma, issuer, audience e scope `a2a_access`. Mostra con `curl` la chiamata senza token → **401**.
-4. **Client** ([a2a-maf-client.py](05-maf-py-a2a/a2a-maf-client.py)): legge la card, ricava da lì
+4. **Client** ([a2a-maf-client.py](../05-maf-py-a2a/a2a-maf-client.py)): legge la card, ricava da lì
    lo scope richiesto, chiede il token a `az login` e stampa lo streaming separato da `|`:
    `Quote| for|:| sector|…`
 
@@ -256,7 +256,7 @@ ne cambia **uno solo**:
 
 ## 06 · Il gran finale: Teams parla con un agente A2A
 
-**M365 Agents SDK + MAF · Python · 10′ · cartella [06-m365sdk-py-a2a](06-m365sdk-py-a2a)**
+**M365 Agents SDK + MAF · Python · 10′ · cartella [06-m365sdk-py-a2a](../06-m365sdk-py-a2a)**
 
 ### Aggancio
 > *"Prendiamo il bot del 04 e gli trapiantiamo un nuovo cervello: l'agente A2A del 05."*
@@ -275,7 +275,7 @@ Teams ──▶ bot 06 (M365 Agents SDK) ──A2A + token Entra──▶ server
 4. F5 → Playground: domanda → la risposta arriva **dall'agente A2A**, in streaming.
 
 ### Snippet
-- [06 agent.py](06-m365sdk-py-a2a/src/agent.py): `BearerTokenAuth`, `get_a2a_agent()`,
+- [06 agent.py](../06-m365sdk-py-a2a/src/agent.py): `BearerTokenAuth`, `get_a2a_agent()`,
   `reply_streaming()`.
 
 ### Domanda da porre al pubblico

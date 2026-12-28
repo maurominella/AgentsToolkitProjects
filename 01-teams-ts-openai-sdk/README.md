@@ -1,9 +1,23 @@
-# Overview of the Basic AI Chatbot template
+# 01-teams-ts-openai-sdk
+
+[Back to the README](../README.md)
+
+Close to the template output, but it uses integrated security (Microsoft Entra ID)
+instead of an API key to call Azure OpenAI:
+
+- locally, `AzureCliCredential` (the `az login` user);
+- when the bot runs on Azure (`RUNNING_ON_AZURE=1`), `ManagedIdentityCredential`
+  with the bot's user-assigned managed identity (`CLIENT_ID`).
+
+Both identities need the **Cognitive Services OpenAI User** role on the Azure OpenAI
+resource. Token scope: `https://cognitiveservices.azure.com/.default`.
+
+## Template instructions
 
 This app template is built on top of [Microsoft Teams SDK](https://aka.ms/teams-ai-library-v2).
 It showcases an agent app that responds to user questions like ChatGPT. This enables your users to talk with the AI agent in Teams.
 
-## Get started with the template
+### Get started with the template
 
 > **Prerequisites**
 >
@@ -24,7 +38,7 @@ It showcases an agent app that responds to user questions like ChatGPT. This ena
 
 ![Basic AI Chatbot](https://github.com/user-attachments/assets/984af126-222b-4c98-9578-0744790b103a)
 
-## What's included in the template
+### What's included in the template
 
 | Folder       | Contents                                            |
 | - | - |
@@ -51,11 +65,11 @@ The following are Microsoft 365 Agents Toolkit specific project files. You can [
 |`m365agents.local.yml`|This overrides `m365agents.yml` with actions that enable local execution and debugging.|
 |`m365agents.playground.yml`| This overrides `m365agents.yml` with actions that enable local execution and debugging in Microsoft 365 Agents Playground.|
 
-## Extend the template
+### Extend the template
 
 To extend the Basic AI Chatbot template with more AI capabilities, explore [Microsoft Teams SDK documentation](https://aka.ms/m365-agents-toolkit/teams-agent-extend-ai).
 
-## Additional information and references
+### Additional information and references
 
 - [Microsoft 365 Agents Toolkit Documentations](https://docs.microsoft.com/microsoftteams/platform/toolkit/teams-toolkit-fundamentals)
 - [Microsoft 365 Agents Toolkit CLI](https://aka.ms/teamsfx-toolkit-cli)

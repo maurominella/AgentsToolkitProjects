@@ -1,9 +1,17 @@
-# Overview of the echo agent
+# 03-teams-ts-echo
+
+[Back to the README](../README.md)
+
+Minimal Teams SDK agent: it answers every message with `Echo: <text>`, without LLM or external
+calls. It keeps only the bot authentication (managed identity on Azure), so it shows the bare
+structure of a Teams agent before adding a model or a remote agent.
+
+## Template instructions
 
 This app template is built on top of [Microsoft Teams SDK](https://aka.ms/teams-ai-library-v2).
 It echoes back every message it receives (`Echo: <text>`): no LLM, no external calls. It is the minimal starting point to see how a Teams agent receives and answers a message.
 
-## Get started with the template
+### Get started with the template
 
 > **Prerequisites**
 >
@@ -22,7 +30,7 @@ It echoes back every message it receives (`Echo: <text>`): no LLM, no external c
 
 ![Basic AI Chatbot](https://github.com/user-attachments/assets/984af126-222b-4c98-9578-0744790b103a)
 
-## What's included in the template
+### What's included in the template
 
 The message handler in [src/app/app.ts](./src/app/app.ts) is a single line:
 `app.on('message', async ({ send, activity }) => await send(`Echo: ${activity.text}`))`.
@@ -54,11 +62,11 @@ The following are Microsoft 365 Agents Toolkit specific project files. You can [
 |`m365agents.local.yml`|This overrides `m365agents.yml` with actions that enable local execution and debugging.|
 |`m365agents.playground.yml`| This overrides `m365agents.yml` with actions that enable local execution and debugging in Microsoft 365 Agents Playground.|
 
-## Extend the template
+### Extend the template
 
 To extend the echo agent with AI capabilities, explore [Microsoft Teams SDK documentation](https://aka.ms/m365-agents-toolkit/teams-agent-extend-ai).
 
-## Additional information and references
+### Additional information and references
 
 - [Microsoft 365 Agents Toolkit Documentations](https://docs.microsoft.com/microsoftteams/platform/toolkit/teams-toolkit-fundamentals)
 - [Microsoft 365 Agents Toolkit CLI](https://aka.ms/teamsfx-toolkit-cli)

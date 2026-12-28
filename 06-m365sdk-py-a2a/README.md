@@ -1,9 +1,28 @@
-# Overview of the Basic Custom Engine Agent template
+# 06-m365sdk-py-a2a
+
+[Back to the README](../README.md)
+
+Copy of [04](../04-m365sdk-py-openai) where the bot is only a bridge: instead of calling Azure OpenAI, it forwards each user
+message to the A2A agent of [05-maf-py-a2a](../05-maf-py-a2a) with the Microsoft Agent Framework
+`A2AAgent` client (`agent-framework-a2a`), and sends the answer back to Teams/Copilot.
+
+- `A2A_AGENT_URL` in `env/.env.<environment>` (default `http://localhost:9999/`): start
+  `05-maf-py-a2a/a2a-maf-server.py` first. On Azure the URL must be reachable from App Service,
+  so `localhost` does not work there.
+- `ENABLE_STREAMING`, as in 04: `reply_streaming()` forwards each `A2AAgent.run(..., stream=True)`
+  update to `context.streaming_response`; `reply_single_message()` sends the whole answer at once.
+- The `A2AAgent` is built from the real Agent Card (`A2ACardResolver`): with `url=` only it uses a
+  minimal card with `capabilities.streaming=false` and never streams.
+- When the Agent Card requires a bearer token, every A2A call carries an `az login` token (see
+  [05, *Entra ID authentication*](../05-maf-py-a2a/README.md#entra-id-authentication)). On Azure a managed identity would get an app-only token with
+  `roles` instead of `scp`, so the 05 server would need an app role check: not implemented yet.
+
+## Template instructions
 
 This app template is built on top of [Microsoft 365 Agents SDK](https://aka.ms/m365sdkdocs).
 This agent is a bridge: it forwards each user message to a remote agent through the Agent2Agent (A2A) protocol, using the Microsoft Agent Framework `A2AAgent` client, and sends the answer back to Teams/Copilot. The remote agent is [05-maf-py-a2a/a2a-maf-server.py](../05-maf-py-a2a/a2a-maf-server.py).
 
-## Get started with the template
+### Get started with the template
 
 > **Prerequisites**
 >
@@ -15,11 +34,11 @@ This agent is a bridge: it forwards each user message to a remote agent through 
 > - The A2A agent running: `cd ../05-maf-py-a2a && uv run python a2a-maf-server.py` (listens on `http://localhost:9999`).
 > - A [Microsoft 365 account for development](https://docs.microsoft.com/microsoftteams/platform/toolkit/accounts).
 
-### Configurations
+#### Configurations
 1. Open the command box and enter `Python: Create Environment` to create and activate your desired virtual environment. Remember to select `src/requirements.txt` as dependencies to install when creating the virtual environment.
 1. In *env/.env.local* (or *env/.env.playground*), set `A2A_AGENT_URL` (default `http://localhost:9999/`) and `ENABLE_STREAMING` (`true`/`false`).
 
-### Conversation with agent
+#### Conversation with agent
 1. Select the Microsoft 365 Agents Toolkit icon on the left in the VS Code toolbar.
 1. In the Account section, sign in with your [Microsoft 365 account](https://docs.microsoft.com/microsoftteams/platform/toolkit/accounts) if you haven't already.
 1. Press F5 to start debugging which launches your app in Teams using a web browser. Select `Debug in Teams (Edge)` or `Debug in Teams (Chrome)`.
@@ -32,7 +51,7 @@ This agent is a bridge: it forwards each user message to a remote agent through 
 
 ![ai chat agent](https://user-images.githubusercontent.com/7642967/258726187-8306610b-579e-4301-872b-1b5e85141eff.png)
 
-## What's included in the template
+### What's included in the template
 
 | Folder       | Contents                                            |
 | - | - |
@@ -51,7 +70,7 @@ The following files can be customized and demonstrate an example implementation 
 |`src/app.py`| Hosts the agent using aiohttp|
 
 
-## Additional information and references
+### Additional information and references
 
 - [Microsoft 365 Agents Toolkit Documentations](https://docs.microsoft.com/microsoftteams/platform/toolkit/teams-toolkit-fundamentals)
 - [Microsoft 365 Agents Toolkit CLI](https://aka.ms/teamsfx-toolkit-cli)
