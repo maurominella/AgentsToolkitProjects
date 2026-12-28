@@ -21,6 +21,10 @@ settings are written to `.localConfigs` instead of `.env`.
 - ["Debug in Teams" (environment `local`)](#debug-in-teams-environment-local)
 - ["Launch Remote" (environment `dev`)](#launch-remote-environment-dev)
 - [Beyond testing: publishing](#beyond-testing-publishing)
+  - [What to run after a change](#what-to-run-after-a-change)
+  - [Upload the package as an administrator](#upload-the-package-as-an-administrator)
+  - [Approve the app in the Teams admin center](#approve-the-app-in-the-teams-admin-center)
+  - [Make the agent available in Microsoft 365 Copilot](#make-the-agent-available-in-microsoft-365-copilot)
 
 ## Key concepts
 
@@ -414,8 +418,9 @@ As in `local`, delete what provisioning created **and** clear the IDs saved in `
    - in Teams, uninstall it (*Apps* (⊞) → *Manage your apps* → the app → *Uninstall*);
    - in the [Teams Developer Portal](https://dev.teams.microsoft.com/apps), delete the app with ID
      `TEAMS_APP_ID`;
-   - if you published it (`TEAMS_APP_PUBLISHED_APP_ID` is set), also delete it from the Teams
-     admin center (*Teams apps* → *Manage apps*).
+   - if you published it (`TEAMS_APP_PUBLISHED_APP_ID` is set) or uploaded it as an administrator,
+     also delete it from the admin center (in the Teams admin center: *Teams apps* → *Manage apps* →
+     the app → *Actions* → *Delete*).
 3. Clear the generated values in `env/.env.dev`: `TEAMS_APP_ID`, `TEAMS_APP_TENANT_ID`, `BOT_ID`,
    `BOT_TENANT_ID`, `BOT_DOMAIN`, `BOT_AZURE_APP_SERVICE_RESOURCE_ID`,
    `TEAMS_APP_PUBLISHED_APP_ID` and the `CONNECTIONS__...` values (they are outputs of
@@ -429,12 +434,67 @@ Then run *Provision*, *Deploy* and, if needed, *Publish* again.
 
 ## Beyond testing: publishing
 
-Both launch modes install the app only for you (sideloading). To make the agent available to other
-users, run **Publish** (`m365agents.yml` → `publish`, `teamsApp/publishAppPackage`): it submits the
-package to the organization catalog, where a Teams administrator must approve it in the Teams admin
-center.
+Both launch modes install the app only for you (sideloading). *Provision* registers the app in the
+Teams Developer Portal and *Deploy* uploads the code, but neither makes the app available to other
+users. To do that, choose **one** of these paths:
+
+| Path | What happens | Approval |
+|---|---|---|
+| **Publish** in the Toolkit (`m365agents.yml` → `publish`, `teamsApp/publishAppPackage`) | Submits the package to the organization catalog | Yes, by an administrator |
+| [Teams Developer Portal](https://dev.teams.microsoft.com/apps) → the app → *Publish* → *Publish to your org* | Same result as *Publish*; no zip to upload, because *Provision* already registered the app there | Yes, by an administrator |
+| [Teams admin center](https://admin.teams.microsoft.com/policies/manage-apps) → *Manage apps* → *Upload new app* | An administrator adds the zip to the catalog | No |
+| [Microsoft 365 admin center](https://admin.microsoft.com) → upload a custom app | An administrator uploads the zip, chooses the users and installs the app for them | No |
+
+- **You are not an administrator**: run *Publish*, then ask for the
+  [approval](#approve-the-app-in-the-teams-admin-center).
+- **You are an administrator**: [upload the package](#upload-the-package-as-an-administrator) to the
+  Microsoft 365 admin center. *Publish* is not needed.
+
+### What to run after a change
+
+| What changed | What to do |
+|---|---|
+| Agent code (`src/`) | *Deploy* only: users get the new version immediately, with no new package or approval |
+| Manifest or icons (`appPackage/`) | Increase `version`, then run *Publish* again, or rebuild the zip and update the existing app in the admin center |
+| Infrastructure (`infra/`) | *Provision*, then *Deploy* if the code changed too |
+
+### Upload the package as an administrator
+
+1. Build the package: Microsoft 365 Agents Toolkit panel → *Utility* → *Zip App Package*,
+   environment `dev`. The result is `appPackage/build/appPackage.dev.zip`. *Deploy* does not build
+   it, and a zip built before the last manifest change still contains the old values.
+2. Check that the package contains the IDs of `env/.env.dev`:
+
+   ```bash
+   grep -E '^(TEAMS_APP_ID|BOT_ID)=' env/.env.dev
+   unzip -p appPackage/build/appPackage.dev.zip manifest.json | grep -E '"(id|botId)"'
+   ```
+
+3. In the Microsoft 365 admin center, upload the zip as a custom app, assign it first only to
+   yourself and install it.
+4. Test the agent in Teams (*Apps* (⊞) → search for the app) and, if the manifest contains
+   [`copilotAgents`](#make-the-agent-available-in-microsoft-365-copilot), in Microsoft 365 Copilot.
+   Then extend it to the other users.
+
+> **Comment**
+> - **Wrong `BOT_ID` when building from the terminal**: `atk package --env dev` also loads the
+>   `.env` file in the project root. If a local debug session left a `BOT_ID` there, it overrides
+>   the one in `env/.env.dev`: the package is valid, but it points to the `local` bot. Pass the
+>   right value explicitly:
+>
+>   ```bash
+>   BOT_ID=$(sed -n 's/^BOT_ID=//p' env/.env.dev) atk package --env dev
+>   ```
+>
+> - The app may take hours to appear in the Teams admin center. This does not prevent using it.
+> - Different apps can have the same name, for example after provisioning a project again. Compare
+>   the description and the developer name, or list the IDs with the Teams PowerShell module:
+>   `Get-TeamsApp -DistributionMethod organization | Format-Table DisplayName, Id, ExternalId`.
+>   `ExternalId` is the manifest `id`, that is, `TEAMS_APP_ID`.
 
 ### Approve the app in the Teams admin center
+
+This step is needed only after *Publish* (from the Toolkit or the Developer Portal).
 
 *Publish* does **not** make the app available yet: it *submits* it, and the Toolkit writes the
 catalog ID to `env/.env.dev` as `TEAMS_APP_PUBLISHED_APP_ID`. At the end it shows the link to the
@@ -448,9 +508,9 @@ Teams admin center.
 
 > **Comment**
 > - No permission or setup policy needs to change for the approval.
-> - If the **Publish** button is disabled and a banner says *"We're setting up your new app
->   management experience... This can take up to 30 minutes"*, the portal is still enabling the
->   feature: wait, reload the page and try again.
+> - If **Publish** (or *Upload new app*, *Delete*, *Block app*) is disabled and a banner says
+>   *"We're setting up your new app management experience... This can take up to 30 minutes"*, the
+>   portal is still enabling the feature: wait, reload the page and try again.
 > - After the approval, users find the app in the Teams store under *Built for your org*. Who can
 >   install it is governed by the app permission policies.
 > - Each new version published with *Publish* must be approved again.
@@ -487,12 +547,16 @@ Requirements:
 > `copilotAgents.customEngineAgents` entry is what does it, and it must point to a bot that has the
 > `personal` scope. The template bot already has it.
 
-Then increase `version` in the manifest (see above) and run **Publish** again: it rebuilds the
-package with the new manifest, updates the app in the
-Teams Developer Portal and submits it to the catalog. *Provision* and *Deploy* are not needed,
-because neither the infrastructure nor the code changes. Then approve the new version in the Teams
-admin center. If the previous submission is still pending, check *Last updated* to make sure you
-approve the latest version.
+If the app is already in the catalog, increase `version` in the manifest (see above). Then:
+
+- **as an administrator**, rebuild the zip and
+  [upload it](#upload-the-package-as-an-administrator);
+- **otherwise**, run **Publish** again: it rebuilds the package with the new manifest, updates the
+  app in the Teams Developer Portal and submits it to the catalog. Then have the new version
+  approved in the Teams admin center. If the previous submission is still pending, check *Last
+  updated* to make sure you approve the latest version.
+
+*Provision* and *Deploy* are not needed, because neither the infrastructure nor the code changes.
 
 Users with a Microsoft 365 Copilot license find the agent in the Copilot agent store, and
 administrators see it under *Agents* in the Microsoft 365 admin center.
