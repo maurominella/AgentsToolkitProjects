@@ -106,19 +106,21 @@ Entra and Agent 365 objects, and ignored local files such as `.env`.
    logger.info(f"invoke_agent_endpoint called with query: {q}")
    ```
 
-4. **Add a custom span** with the answer:
+4. **Add a custom span** around the agent run, with the answer as an attribute:
 
    ```python
    from opentelemetry import trace
    tracer = trace.get_tracer("mafwebagent.tracer")
 
    with tracer.start_as_current_span("mafwebagent") as mafspan:
+       async with agent:
+           answer = await agent.run(query)
        mafspan.set_attribute("mafwebagent.answer", answer.text)
    ```
 
-   > In the current code the span is opened **after** `agent.run()`, so it lasts about 0 ms and is
-   > not the parent of the agent spans. To measure the whole agent run, open it around
-   > `async with agent:`.
+   > The span is opened **around** `async with agent:`, so it measures the connection to the MCP
+   > server plus the whole agent run, and it is the parent of their spans. If it were opened after
+   > `agent.run()`, it would last about 0 ms and have no children.
 
 5. **Add the dependency** `azure-monitor-opentelemetry` to `pyproject.toml` and `requirements.txt`.
 
@@ -257,16 +259,21 @@ requests
 3. The **End-to-end transaction details** view shows the Gantt timeline of the request:
 
 ```text
-Request        GET /invoke-agent/query                       ~5.2 s
-├─ MCP send server/discover → POST learn.microsoft.com/api/mcp
-├─ initialize
-├─ tools/list → MCP send tools/list → POST /api/mcp
-├─ Invoke Agent  CampaignAnalyst                              ~4.9 s
-│  ├─ LLM  gpt-5.4-mini (chat) → POST /openai/v1/responses   (decides to call the tool)
-│  ├─ Execute Tool  microsoft_docs_search   (x3)
-│  └─ LLM  gpt-5.4-mini (chat)                               (writes the final answer)
-└─ Internal  mafwebagent                                      (custom span)
+Request        GET /invoke-agent/query                       ~11.1 s
+└─ Internal  mafwebagent                                      ~11.0 s  (custom span)
+   ├─ MCP send server/discover → POST learn.microsoft.com/api/mcp
+   ├─ initialize
+   ├─ tools/list → MCP send tools/list → POST /api/mcp
+   └─ Invoke Agent  CampaignAnalyst                           ~9.8 s
+      ├─ LLM  gpt-5.4-mini (chat) → POST /openai/v1/responses   (decides to call a tool)
+      ├─ Execute Tool  microsoft_docs_search → POST /api/mcp
+      ├─ LLM  gpt-5.4-mini (chat)                               (decides to call another tool)
+      ├─ Execute Tool  microsoft_docs_fetch → POST /api/mcp
+      ├─ LLM  gpt-5.4-mini (chat)
+      └─ LLM  gpt-5.4-mini (chat)                               (writes the final answer)
 ```
+
+Durations and the number of model and tool calls change from one request to another.
 
 ![End-to-end transaction timeline of one request](image_01_timeline.png)
 
@@ -288,19 +295,20 @@ already contains another query, the result can be confusing:
   where the cursor is.
 - Here the cursor was on the second query (`requests ... ago(3h)`), which lists **all** the
   requests of the last 3 hours. Every question asked in the web page is a separate request with its
-  own `operation_Id`, so 4 questions give 4 rows. Only one of them (`157f9cf...`) is the timeline
-  shown above.
+  own `operation_Id`, so 4 questions give 4 rows, each with its own timeline. The first query
+  returns the telemetry of only one of them (`157f9cf...`).
 
 **One `operation_Id` = one timeline.** To open the timeline of any row, copy its `operation_Id` and
 search it in **Transaction search**.
 
-**To rebuild the timeline in Logs**, put the cursor on a single query like this one and run it.
+**To rebuild the timeline in Logs**, put the cursor on a single query like this one and run it (the
+`operation_Id` is the one of the timeline above: replace it with yours).
 `id` and `operation_ParentId` give the parent-child structure of the spans:
 
 ```kusto
 union requests, dependencies, traces, exceptions
 | where timestamp > ago(1d)
-| where operation_Id == "157f9cf26690bc3bb6f4b7409a86acb4"
+| where operation_Id == "be34c9cec1962babb4d06a5daaaa409a"
 | extend kind = itemType, span_id = id, parent_id = operation_ParentId
 | project timestamp, kind, name, duration, span_id, parent_id, message
 | order by timestamp asc
@@ -317,7 +325,7 @@ To list only the bars, with the GenAI operation of each span:
 ```kusto
 union requests, dependencies
 | where timestamp > ago(1d)
-| where operation_Id == "157f9cf26690bc3bb6f4b7409a86acb4"
+| where operation_Id == "be34c9cec1962babb4d06a5daaaa409a"
 | project timestamp, itemType, name, duration,
           gen_ai_operation = tostring(customDimensions["gen_ai.operation.name"]),
           span_id = id, parent_id = operation_ParentId
