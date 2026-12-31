@@ -27,6 +27,7 @@ sample used to show, step by step, how to add observability:
   - [Startup warning about GenAI tracing](#startup-warning-about-genai-tracing)
   - [KQL queries](#kql-queries)
   - [Timeline of a request (end-to-end transaction)](#timeline-of-a-request-end-to-end-transaction)
+    - [From the timeline to Logs (and back)](#from-the-timeline-to-logs-and-back)
   - [Why `tools/list` does not show the MCP tools](#why-toolslist-does-not-show-the-mcp-tools)
 
 ## Run the sample
@@ -229,12 +230,61 @@ Request        GET /invoke-agent/query                       ~5.2 s
 └─ Internal  mafwebagent                                      (custom span)
 ```
 
+![End-to-end transaction timeline of one request](image_01_timeline.png)
+
 Select a span to see its details. On an **LLM** span, the **Input + Output** tab shows the system
 prompt, the user message and the generated tool calls (with `ENABLE_SENSITIVE_DATA=true`); the
 header shows the number of spans, chat calls, tool calls, total duration and tokens.
 
 Application Insights also has an **Agents (preview)** view, which aggregates runs, tokens and
 tools per agent.
+
+#### From the timeline to Logs (and back)
+
+**View in Logs** opens Logs with a query for all the telemetry of the operation. If the editor
+already contains another query, the result can be confusing:
+
+![Logs editor with two queries](image_02_logs.png)
+
+- The editor holds **two queries**, separated by an empty line. **Run** executes only the query
+  where the cursor is.
+- Here the cursor was on the second query (`requests ... ago(3h)`), which lists **all** the
+  requests of the last 3 hours. Every question asked in the web page is a separate request with its
+  own `operation_Id`, so 4 questions give 4 rows. Only one of them (`157f9cf...`) is the timeline
+  shown above.
+
+**One `operation_Id` = one timeline.** To open the timeline of any row, copy its `operation_Id` and
+search it in **Transaction search**.
+
+**To rebuild the timeline in Logs**, put the cursor on a single query like this one and run it.
+`id` and `operation_ParentId` give the parent-child structure of the spans:
+
+```kusto
+union requests, dependencies, traces, exceptions
+| where timestamp > ago(1d)
+| where operation_Id == "157f9cf26690bc3bb6f4b7409a86acb4"
+| extend kind = itemType, span_id = id, parent_id = operation_ParentId
+| project timestamp, kind, name, duration, span_id, parent_id, message
+| order by timestamp asc
+```
+
+- `requests` and `dependencies` are the bars of the timeline (`duration` in ms): the incoming
+  `GET /invoke-agent/query`, the MCP calls, `invoke_agent`, the `chat` calls and `execute_tool`.
+- `traces` are the logs of the operation (the **Logs & Events** of the timeline), including the
+  GenAI events when `ENABLE_SENSITIVE_DATA=true`.
+- A span whose `parent_id` is the `span_id` of another one is nested under it in the timeline.
+
+To list only the bars, with the GenAI operation of each span:
+
+```kusto
+union requests, dependencies
+| where timestamp > ago(1d)
+| where operation_Id == "157f9cf26690bc3bb6f4b7409a86acb4"
+| project timestamp, itemType, name, duration,
+          gen_ai_operation = tostring(customDimensions["gen_ai.operation.name"]),
+          span_id = id, parent_id = operation_ParentId
+| order by timestamp asc
+```
 
 [Back to contents](#contents)
 
