@@ -1,0 +1,262 @@
+# 07-maf-webagent
+
+A web agent built with Microsoft Agent Framework (MAF). A FastAPI page shows a text box; the
+question is sent to `GET /invoke-agent/query?q=...`, which runs the `CampaignAnalyst` agent:
+
+- model: Azure OpenAI (`OpenAIChatClient`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_CHAT_MODEL`),
+  authenticated with `AzureCliCredential` (the `az login` user);
+- tool: the Microsoft Learn MCP server (`MCPStreamableHTTPTool`, `https://learn.microsoft.com/api/mcp`),
+  so answers can cite official documentation.
+
+This agent is **not** meant to be used from Teams or Copilot: it has its own web UI. It is the
+sample used to show, step by step, how to add observability:
+
+| Step | Git tag | Content |
+|---|---|---|
+| 0 | `07-step0-baseline` | The agent, without telemetry. |
+| 1 | `07-step1-appinsights` | Telemetry to Application Insights (this README). |
+| 2 | `07-step2-agent365` | Telemetry to Agent 365, with the Agent 365 Skills (to do). |
+
+## Contents
+
+- [Run the sample](#run-the-sample)
+- [Repeat the demo (Git workflow)](#repeat-the-demo-git-workflow)
+- [Step 1: telemetry to Application Insights](#step-1-telemetry-to-application-insights)
+  - [Code changes](#code-changes)
+  - [Configuration](#configuration)
+  - [Startup warning about GenAI tracing](#startup-warning-about-genai-tracing)
+  - [KQL queries](#kql-queries)
+  - [Timeline of a request (end-to-end transaction)](#timeline-of-a-request-end-to-end-transaction)
+  - [Why `tools/list` does not show the MCP tools](#why-toolslist-does-not-show-the-mcp-tools)
+
+## Run the sample
+
+This sample has its own Python environment (FastAPI, Agent Framework, Azure Monitor):
+
+```bash
+cd 07-maf-webagent
+az login
+uv sync                  # or: python -m venv .venv && pip install -r requirements.txt
+cp .env.sample .env      # then fill in the values
+uv run main.py           # http://localhost:8080
+```
+
+Example questions:
+
+- *Introduce yourself in one sentence and tell me how you can help.*
+- *What's the latest Azure OpenAI REST API api-version for calling GPT-5.6? Give me the official
+  link page also.*
+
+[Back to contents](#contents)
+
+## Repeat the demo (Git workflow)
+
+- **Tags** mark the fixed starting point of each step and never move.
+- **Branches** are where you work: they move forward with every commit.
+
+```bash
+# develop a step on its own branch
+git switch -c dev-07-appinsights 07-step0-baseline
+# ...commit as often as needed...
+
+# when the step is done, bring it to main and mark it
+git switch main && git merge dev-07-appinsights
+git tag 07-step1-appinsights
+git push --all && git push --tags
+
+# clean demo, from any step
+git switch -c demo-<date> 07-step0-baseline
+# ...live changes...
+git switch main && git branch -D demo-<date>
+```
+
+Git does not restore what lives outside the repository: Azure resources (Application Insights),
+Entra and Agent 365 objects, and ignored local files such as `.env`.
+
+[Back to contents](#contents)
+
+## Step 1: telemetry to Application Insights
+
+### Code changes
+
+1. **Add the shared module** `monitoring_appinsights.py` (from the OpenTelemetry module built for
+   these samples). It:
+   - calls `load_dotenv()` first;
+   - if `APPLICATIONINSIGHTS_CONNECTION_STRING` is set, sets `OTEL_SERVICE_NAME` (which becomes
+     `cloud_RoleName`) and calls `configure_azure_monitor(logging_level=logging.INFO)`;
+   - exposes a `logger` whose records carry `customDimensions.log_source == "app"`, so the app's
+     own logs can be isolated from library logs.
+
+2. **Import it first** in `main.py`, before `agent_framework` and the other libraries:
+
+   ```python
+   from monitoring_appinsights import logger   # loads .env and configures Azure Monitor
+   ```
+
+   > Agent Framework reads its observability settings (such as `ENABLE_SENSITIVE_DATA`) **when it
+   > is imported**. If `.env` is loaded later, those settings are ignored. Configuring Azure Monitor
+   > before the other imports is also the recommended order.
+
+3. **Add application logs**:
+
+   ```python
+   logger.info("home page was called")
+   logger.info(f"invoke_agent_endpoint called with query: {q}")
+   ```
+
+4. **Add a custom span** with the answer:
+
+   ```python
+   from opentelemetry import trace
+   tracer = trace.get_tracer("mafwebagent.tracer")
+
+   with tracer.start_as_current_span("mafwebagent") as mafspan:
+       mafspan.set_attribute("mafwebagent.answer", answer.text)
+   ```
+
+   > In the current code the span is opened **after** `agent.run()`, so it lasts about 0 ms and is
+   > not the parent of the agent spans. To measure the whole agent run, open it around
+   > `async with agent:`.
+
+5. **Add the dependency** `azure-monitor-opentelemetry` to `pyproject.toml` and `requirements.txt`.
+
+No code is needed for the GenAI spans: Agent Framework instruments the agent, the model calls
+and the tool calls by default (`ENABLE_INSTRUMENTATION`), and `configure_azure_monitor()` exports
+them together with the HTTP requests and dependencies.
+
+[Back to contents](#contents)
+
+### Configuration
+
+`.env` (see `.env.sample`):
+
+| Variable | Purpose |
+|---|---|
+| `APPLICATIONINSIGHTS_CONNECTION_STRING` | Enables the export to Application Insights. |
+| `OTEL_SERVICE_NAME` | `07-maf-webagent`: becomes `cloud_RoleName`, to filter this app in a shared Application Insights resource. |
+| `ENABLE_SENSITIVE_DATA` | `true` records prompts, messages, tool arguments and results in the telemetry. **Test environments only**; keep `false` in `.env.sample`. |
+| `OTEL_SEMCONV_STABILITY_OPT_IN` | Optional, `gen_ai_latest_experimental`: also records the tool definitions on the model spans (see [below](#why-toolslist-does-not-show-the-mcp-tools)). |
+
+[Back to contents](#contents)
+
+### Startup warning about GenAI tracing
+
+The first log in Application Insights may be:
+
+> *GenAI tracing is not enabled. Set environment variable AZURE_EXPERIMENTAL_ENABLE_GENAI_TRACING=true
+> to enable this experimental feature.*
+
+It is harmless. `configure_azure_monitor()` tries to enable the instrumentors of some Azure AI
+libraries, including `azure-ai-projects` (installed as a dependency); that library's GenAI tracing
+is experimental and turns itself off with this warning. This agent calls the model through Agent
+Framework, which has its own instrumentation, so **do not** set the variable: it would probably
+duplicate the spans of the same calls.
+
+[Back to contents](#contents)
+
+### KQL queries
+
+Run them in Application Insights → **Logs**. Adjust the time range.
+
+**All logs of the app.** With `ENABLE_SENSITIVE_DATA=true` this includes many JSON records: the
+GenAI events of Agent Framework (system prompt, user message, tool calls, MCP tool results, final
+answer).
+
+```kusto
+traces
+| where timestamp > ago(30m) and cloud_RoleName == "07-maf-webagent"
+| project timestamp, message, cloud_RoleName, operation_Id
+| order by timestamp desc
+```
+
+**Only the application's own logs** (tagged by `monitoring_appinsights.py`):
+
+```kusto
+traces
+| where timestamp > ago(30m) and cloud_RoleName == "07-maf-webagent"
+| where customDimensions.log_source == "app"
+| project timestamp, message, operation_Id
+| order by timestamp desc
+```
+
+**One row per request, with question and final answer.** Every request has its own
+`operation_Id`; the final answer is the GenAI event with `finish_reason == "stop"`.
+
+```kusto
+traces
+| where timestamp > ago(30m) and cloud_RoleName == "07-maf-webagent"
+| extend j = parse_json(message)
+| summarize
+    question = take_anyif(message, customDimensions.log_source == "app"),
+    answer   = take_anyif(tostring(j.message.content), tostring(j.finish_reason) == "stop"),
+    start    = min(timestamp)
+  by operation_Id
+| order by start desc
+```
+
+**Find the requests and their `operation_Id`.** Spans are in `requests` and `dependencies`, not in
+`traces`. The form sends the question with a `GET`, so look for `GET /invoke-agent/query`.
+
+```kusto
+requests
+| where timestamp > ago(1h) and cloud_RoleName == "07-maf-webagent"
+| project timestamp, name, duration, operation_Id
+| order by timestamp desc
+```
+
+[Back to contents](#contents)
+
+### Timeline of a request (end-to-end transaction)
+
+1. Copy the `operation_Id` of a `GET /invoke-agent/query` request (query above).
+2. In Application Insights open **Transaction search**, paste the `operation_Id` in the search box
+   and open a result.
+
+   > The resource may be shared: the list on the left also shows other telemetry, such as
+   > availability tests. Open an item of `07-maf-webagent`.
+
+3. The **End-to-end transaction details** view shows the Gantt timeline of the request:
+
+```text
+Request        GET /invoke-agent/query                       ~5.2 s
+├─ MCP send server/discover → POST learn.microsoft.com/api/mcp
+├─ initialize
+├─ tools/list → MCP send tools/list → POST /api/mcp
+├─ Invoke Agent  CampaignAnalyst                              ~4.9 s
+│  ├─ LLM  gpt-5.4-mini (chat) → POST /openai/v1/responses   (decides to call the tool)
+│  ├─ Execute Tool  microsoft_docs_search   (x3)
+│  └─ LLM  gpt-5.4-mini (chat)                               (writes the final answer)
+└─ Internal  mafwebagent                                      (custom span)
+```
+
+Select a span to see its details. On an **LLM** span, the **Input + Output** tab shows the system
+prompt, the user message and the generated tool calls (with `ENABLE_SENSITIVE_DATA=true`); the
+header shows the number of spans, chat calls, tool calls, total duration and tokens.
+
+Application Insights also has an **Agents (preview)** view, which aggregates runs, tokens and
+tools per agent.
+
+[Back to contents](#contents)
+
+### Why `tools/list` does not show the MCP tools
+
+The `tools/list` span, and its children `MCP send tools/list` and `POST /api/mcp`, show only that
+the call happened, its duration and its result: the MCP library records the request ID and the
+errors, never the content of the response. No setting changes this, and `ENABLE_SENSITIVE_DATA`
+covers only the GenAI content (prompts, tool arguments and results), not the MCP protocol messages.
+
+To see the list of tools:
+
+1. **On the LLM span**: set `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`. Agent
+   Framework then records `gen_ai.tool.definitions` (the tools passed to the model, that is the ones
+   returned by the MCP server) in the **Metadata** of the LLM span. It enables the latest,
+   experimental GenAI conventions, so other attribute names may change too.
+2. **With your own log or span attribute**, after connecting to the MCP server:
+
+   ```python
+   names = [f.name for f in microsoft_learn.functions]
+   logger.info("MCP tools: %s", names)
+   trace.get_current_span().set_attribute("mcp.tools", names)
+   ```
+
+[Back to contents](#contents)

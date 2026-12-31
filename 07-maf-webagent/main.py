@@ -1,3 +1,5 @@
+from monitoring_appinsights import logger
+
 import os
 from turtle import st
 from dotenv import load_dotenv
@@ -8,9 +10,14 @@ from agent_framework.openai import OpenAIChatClient
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 
+from opentelemetry import trace
+
+
 app = FastAPI()
 
 load_dotenv()
+
+tracer = trace.get_tracer("mafwebagent.tracer")
 
 # possible queries 
 # --> "Introduce yourself in one sentence and tell me how you can help."
@@ -19,6 +26,7 @@ load_dotenv()
 
 @app.get("/", response_class=HTMLResponse)
 def read_root():
+    logger.info("home page was called")
     return """
     <!doctype html>
     <html lang="en">
@@ -76,6 +84,7 @@ def read_root():
 
 @app.get("/invoke-agent/query")
 async def invoke_agent_endpoint(q: str):
+    logger.info(f"invoke_agent_endpoint called with query: {q}")
     result = await invoke_agent(q)
     return {"status": "Agent invoked", "result": result}
 
@@ -102,10 +111,13 @@ async def invoke_agent(query:str) -> str:
         tools=[microsoft_learn],
     )
 
-    async with agent:
-        answer = await agent.run(query)
-    print(answer.text)
-    return answer.text
+    with tracer.start_as_current_span("mafwebagent") as mafspan:
+        async with agent:
+            answer = await agent.run(query)
+        print(answer.text)   
+    
+        mafspan.set_attribute("mafwebagent.answer", answer.text)
+        return answer.text
 
 # asyncio.run(invoke_agent())
 
