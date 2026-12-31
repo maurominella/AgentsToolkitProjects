@@ -24,6 +24,7 @@ sample used to show, step by step, how to add observability:
 - [Step 1: telemetry to Application Insights](#step-1-telemetry-to-application-insights)
   - [Code changes](#code-changes)
   - [Configuration](#configuration)
+  - [What `ENABLE_SENSITIVE_DATA` controls](#what-enable_sensitive_data-controls)
   - [Startup warning about GenAI tracing](#startup-warning-about-genai-tracing)
   - [Logs or traces? OpenTelemetry and Application Insights names](#logs-or-traces-opentelemetry-and-application-insights-names)
   - [KQL queries](#kql-queries)
@@ -138,8 +139,33 @@ them together with the HTTP requests and dependencies.
 |---|---|
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | Enables the export to Application Insights. |
 | `OTEL_SERVICE_NAME` | `07-maf-webagent`: becomes `cloud_RoleName`, to filter this app in a shared Application Insights resource. |
-| `ENABLE_SENSITIVE_DATA` | `true` records prompts, messages, tool arguments and results in the telemetry. **Test environments only**; keep `false` in `.env.sample`. |
+| `ENABLE_SENSITIVE_DATA` | `true` lets Agent Framework record prompts, messages, tool arguments and results in the telemetry (see [below](#what-enable_sensitive_data-controls)). **Test environments only**; keep `false` in `.env.sample`. |
 | `OTEL_SEMCONV_STABILITY_OPT_IN` | Optional, `gen_ai_latest_experimental`: also records the tool definitions on the model spans (see [below](#why-toolslist-does-not-show-the-mcp-tools)). |
+
+[Back to contents](#contents)
+
+### What `ENABLE_SENSITIVE_DATA` controls
+
+It is a setting **of Agent Framework**: it tells the framework whether it can record the content of
+the conversations. It has no effect on what the application code records.
+
+For this reason the final answer can be recorded twice, by two different authors:
+
+| | Copy 1 | Copy 2 |
+|---|---|---|
+| Written by | Agent Framework, automatically | The code in `main.py` |
+| How | JSON log with `finish_reason: "stop"` | `mafspan.set_attribute("mafwebagent.answer", answer.text)` |
+| Application Insights table | `traces` | `dependencies` |
+| Depends on the flag? | **Yes**, only with `true` | **No**, always written |
+
+- **Question and answer only**: the flag is not needed. The [query below](#kql-queries) reads copy 2,
+  so it works with both values.
+- **System prompt, messages exchanged with the model, tool arguments and results**: set the flag to
+  `true` and restart the app. Only the new requests are affected.
+
+> **`false` does not mean "no sensitive data in Application Insights".** The question is written by
+> `logger.info(...)` and the answer by `set_attribute(...)`, whatever the flag. To keep them out of
+> the telemetry, remove them from the code too; the query below will then not find them.
 
 [Back to contents](#contents)
 
@@ -221,19 +247,24 @@ traces
 ```
 
 **One row per request, with question and final answer.** Every request has its own
-`operation_Id`; the final answer is the GenAI event with `finish_reason == "stop"`.
+`operation_Id`. The question is a log (`traces`), the answer is an attribute of the `mafwebagent`
+span (`dependencies`), so the query needs both tables. It works with any value of
+`ENABLE_SENSITIVE_DATA`.
 
 ```kusto
-traces
+union traces, dependencies
 | where timestamp > ago(30m) and cloud_RoleName == "07-maf-webagent"
-| extend j = parse_json(message)
 | summarize
-    question = take_anyif(message, customDimensions.log_source == "app"),
-    answer   = take_anyif(tostring(j.message.content), tostring(j.finish_reason) == "stop"),
+    question = take_anyif(message, message startswith "invoke_agent_endpoint called"),
+    answer   = take_anyif(tostring(customDimensions["mafwebagent.answer"]), name == "mafwebagent"),
     start    = min(timestamp)
   by operation_Id
+| where isnotempty(question)
 | order by start desc
 ```
+
+> When you expand a row, the portal hides the empty columns: if `answer` is missing, it is empty (for
+> example because the request failed).
 
 **Find the requests and their `operation_Id`.** Spans are in `requests` and `dependencies`, not in
 `traces`. The form sends the question with a `GET`, so look for `GET /invoke-agent/query`.
