@@ -1,7 +1,6 @@
 from monitoring_appinsights import logger
 
 import os
-from turtle import st
 from dotenv import load_dotenv
 from azure.identity import AzureCliCredential
 from agent_framework import Agent, MCPStreamableHTTPTool

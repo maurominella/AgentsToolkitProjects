@@ -25,6 +25,7 @@ sample used to show, step by step, how to add observability:
   - [Code changes](#code-changes)
   - [Configuration](#configuration)
   - [Startup warning about GenAI tracing](#startup-warning-about-genai-tracing)
+  - [Logs or traces? OpenTelemetry and Application Insights names](#logs-or-traces-opentelemetry-and-application-insights-names)
   - [KQL queries](#kql-queries)
   - [Timeline of a request (end-to-end transaction)](#timeline-of-a-request-end-to-end-transaction)
     - [From the timeline to Logs (and back)](#from-the-timeline-to-logs-and-back)
@@ -152,6 +153,43 @@ libraries, including `azure-ai-projects` (installed as a dependency); that libra
 is experimental and turns itself off with this warning. This agent calls the model through Agent
 Framework, which has its own instrumentation, so **do not** set the variable: it would probably
 duplicate the spans of the same calls.
+
+[Back to contents](#contents)
+
+### Logs or traces? OpenTelemetry and Application Insights names
+
+`logger.info("home page was called")` is a **log**, even though Application Insights stores it in
+the `traces` table. The two products use the same words with different meanings:
+
+| In this sample | OpenTelemetry | Application Insights table |
+|---|---|---|
+| `logger.info("home page was called")` | Log record | `traces` |
+| `GET /` received by FastAPI (automatic) | Server span | `requests` |
+| `tracer.start_as_current_span("mafwebagent")` | Internal span | `dependencies` |
+| Outgoing HTTP calls (model, MCP server) | Client span | `dependencies` |
+
+- **The `traces` table** is older than OpenTelemetry. Its name comes from .NET, where
+  `Trace.WriteLine()` and `TrackTrace()` write diagnostic text messages.
+- **An OpenTelemetry trace** is the set of spans of one operation. It is not in the `traces` table:
+  its spans are in `requests` and `dependencies`, linked by the same `operation_Id`.
+- **The Logs page** of the portal is the KQL editor for *all* the tables, so finding a record there
+  does not mean that it is a log.
+
+A log written while a span is active is linked to it: `operation_Id` is the trace ID and
+`operation_ParentId` is the ID of the span that was active. This query shows the latest
+"home page was called" log next to its request:
+
+```kusto
+let op = toscalar(
+    traces
+    | where cloud_RoleName == "07-maf-webagent" and message == "home page was called"
+    | top 1 by timestamp desc
+    | project operation_Id);
+union requests, dependencies, traces
+| where operation_Id == op
+| project timestamp, itemType, name, message, id, operation_ParentId
+| order by timestamp asc
+```
 
 [Back to contents](#contents)
 
