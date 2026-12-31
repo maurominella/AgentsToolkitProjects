@@ -1,0 +1,5 @@
+fastapi
+agent-framework
+azure-identity
+uvicorn
+python-dotenv
