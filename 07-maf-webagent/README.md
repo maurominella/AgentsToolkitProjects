@@ -1,7 +1,8 @@
 # 07-maf-webagent
 
 A web agent built with Microsoft Agent Framework (MAF). A FastAPI page shows a text box; the
-question is sent to `GET /invoke-agent/query?q=...`, which runs the `CampaignAnalyst` agent:
+question is sent to `GET /invoke-agent/query?q=...`, which runs the `MicrosoftTechAssistant` agent. It
+answers technical questions about Microsoft technologies:
 
 - model: Azure OpenAI (`OpenAIChatClient`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_CHAT_MODEL`),
   authenticated with `AzureCliCredential` (the `az login` user);
@@ -295,7 +296,7 @@ Request        GET /invoke-agent/query                       ~11.1 s
    ├─ MCP send server/discover → POST learn.microsoft.com/api/mcp
    ├─ initialize
    ├─ tools/list → MCP send tools/list → POST /api/mcp
-   └─ Invoke Agent  CampaignAnalyst                           ~9.8 s
+   └─ Invoke Agent  MicrosoftTechAssistant                    ~9.8 s
       ├─ LLM  gpt-5.4-mini (chat) → POST /openai/v1/responses   (decides to call a tool)
       ├─ Execute Tool  microsoft_docs_search → POST /api/mcp
       ├─ LLM  gpt-5.4-mini (chat)                               (decides to call another tool)
@@ -307,6 +308,8 @@ Request        GET /invoke-agent/query                       ~11.1 s
 Durations and the number of model and tool calls change from one request to another.
 
 ![End-to-end transaction timeline of one request](image_01_timeline.png)
+
+> The screenshot shows the previous name of the agent, `CampaignAnalyst`.
 
 Select a span to see its details. On an **LLM** span, the **Input + Output** tab shows the system
 prompt, the user message and the generated tool calls (with `ENABLE_SENSITIVE_DATA=true`); the

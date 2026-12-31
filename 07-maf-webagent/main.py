@@ -20,7 +20,7 @@ tracer = trace.get_tracer("mafwebagent.tracer")
 
 # possible queries 
 # --> "Introduce yourself in one sentence and tell me how you can help."
-# --> "Prepare a draft Back to School TV Campaign Proposal for children 7-10 years old."
+# --> "Recommend a Microsoft Learn tutorial to create an Azure VM with Python."
 # --> "what's the latest Azure OpenAI REST API api-version for calling GPT-5.6? give me the official link page also"
 
 @app.get("/", response_class=HTMLResponse)
@@ -32,7 +32,7 @@ def read_root():
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Campaign Analyst</title>
+        <title>Microsoft Tech Assistant</title>
         <style>
             body { font-family: sans-serif; max-width: 720px; margin: 3rem auto; padding: 0 1rem; }
             form { display: flex; gap: 0.5rem; }
@@ -46,7 +46,7 @@ def read_root():
         </style>
     </head>
     <body>
-        <h1>Campaign Analyst</h1>
+        <h1>Microsoft Tech Assistant</h1>
         <form id="question-form">
             <input id="question" type="text" placeholder="Enter your question" required>
             <button type="submit">Submit</button>
@@ -101,11 +101,15 @@ async def invoke_agent(query:str) -> str:
     )
     agent = Agent(
         client=client,
-        name="CampaignAnalyst",
+        name="MicrosoftTechAssistant",
         instructions=(
-            "You are an analyst at AdvertSphere Broadcasting. Always answer in English, "
-            "concisely and professionally. Use Microsoft Learn tools for questions about "
-            "Microsoft technologies."
+            "You are a technical assistant specialized in Microsoft technologies. "
+            "Always use the Microsoft Learn tools to answer technical questions, base your "
+            "answers on the documentation you find and include links to the source pages. "
+            "If the documentation does not contain the answer, say so instead of guessing. "
+            "If a request is not about Microsoft technologies, politely decline it in one or two "
+            "sentences, without offering to help with it, and say what you can help with. "
+            "Always answer in English, concisely and professionally."
         ),
         tools=[microsoft_learn],
     )
