@@ -14,9 +14,9 @@ sample used to show, step by step, how to add observability:
 
 | Step | Git tag | Content |
 |---|---|---|
-| 0 | `07-step0-baseline` | The agent, without telemetry. |
-| 1 | `07-step1-appinsights` | Telemetry to Application Insights (this README). |
-| 2 | `07-step2-agent365` | Telemetry to Agent 365, with the Agent 365 Skills (to do). |
+| 0 | `07-step0-baseline_tag` | The agent, without telemetry. |
+| 1 | `07-step1-appinsights_tag` | Telemetry to Application Insights (this README). |
+| 2 | `07-step2-agent365_tag` | Telemetry to Agent 365, with the Agent 365 Skills (to do). |
 
 ## Contents
 
@@ -55,23 +55,34 @@ Example questions:
 
 ## Repeat the demo (Git workflow)
 
-- **Tags** mark the fixed starting point of each step and never move.
-- **Branches** are where you work: they move forward with every commit.
+- **Tags** (`*_tag`) mark the fixed starting point of each step and never move.
+- **Branches** (`*_branch`) are where you work: they move forward with every commit.
+
+Both are labels on a commit: merging a branch moves `main` to its commits, it does not copy the tag.
+
+**Develop a step** on its own branch, starting from the tag of the previous one:
 
 ```bash
-# develop a step on its own branch
-git switch -c dev-07-appinsights 07-step0-baseline
+git switch -c dev-07-agent365_branch 07-step1-appinsights_tag
 # ...commit as often as needed...
 
 # when the step is done, bring it to main and mark it
-git switch main && git merge dev-07-appinsights
-git tag 07-step1-appinsights
-git push --all && git push --tags
+git switch main && git merge dev-07-agent365_branch
+git tag -a 07-step2-agent365_tag -m "07 step 2, telemetry to Agent 365"
+git push origin main 07-step2-agent365_tag
+```
 
-# clean demo, from any step
-git switch -c demo-<date> 07-step0-baseline
+**Practice a step** from a clean starting point, for example step 1 from the baseline:
+
+```bash
+git switch -c demo-<date>_branch 07-step0-baseline_tag
+cd 07-maf-webagent && uv sync                # packages of that version
 # ...live changes...
-git switch main && git branch -D demo-<date>
+git diff 07-step1-appinsights_tag -- .       # compare with the solution
+
+# commit or discard the changes, then go back and delete the branch
+git switch main && uv sync
+git branch -D demo-<date>_branch
 ```
 
 Git does not restore what lives outside the repository: Azure resources (Application Insights),
