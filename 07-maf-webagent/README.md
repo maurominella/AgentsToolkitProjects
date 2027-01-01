@@ -291,25 +291,24 @@ requests
 3. The **End-to-end transaction details** view shows the Gantt timeline of the request:
 
 ```text
-Request        GET /invoke-agent/query                       ~11.1 s
-└─ Internal  mafwebagent                                      ~11.0 s  (custom span)
+Request        GET /invoke-agent/query                       ~13.6 s
+└─ Internal  mafwebagent                                      ~13.5 s  (custom span)
    ├─ MCP send server/discover → POST learn.microsoft.com/api/mcp
    ├─ initialize
    ├─ tools/list → MCP send tools/list → POST /api/mcp
-   └─ Invoke Agent  MicrosoftTechAssistant                    ~9.8 s
-      ├─ LLM  gpt-5.4-mini (chat) → POST /openai/v1/responses   (decides to call a tool)
-      ├─ Execute Tool  microsoft_docs_search → POST /api/mcp
+   └─ Invoke Agent  MicrosoftTechAssistant                    ~12.2 s
+      ├─ LLM  gpt-5.4-mini (chat) → POST /openai/v1/responses   (decides to call the tools)
+      ├─ Execute Tool  microsoft_docs_search → POST /api/mcp    (x2, in parallel)
       ├─ LLM  gpt-5.4-mini (chat)                               (decides to call another tool)
       ├─ Execute Tool  microsoft_docs_fetch → POST /api/mcp
-      ├─ LLM  gpt-5.4-mini (chat)
+      ├─ LLM  gpt-5.4-mini (chat)   (x2)
+      ├─ Execute Tool  microsoft_docs_fetch → POST /api/mcp
       └─ LLM  gpt-5.4-mini (chat)                               (writes the final answer)
 ```
 
 Durations and the number of model and tool calls change from one request to another.
 
 ![End-to-end transaction timeline of one request](image_01_timeline.png)
-
-> The screenshot was taken before the agent was renamed, so it shows a different agent name.
 
 Select a span to see its details. On an **LLM** span, the **Input + Output** tab shows the system
 prompt, the user message and the generated tool calls (with `ENABLE_SENSITIVE_DATA=true`); the
@@ -342,9 +341,8 @@ search it in **Transaction search**.
 ```kusto
 union requests, dependencies, traces, exceptions
 | where timestamp > ago(1d)
-| where operation_Id == "be34c9cec1962babb4d06a5daaaa409a"
-| extend kind = itemType, span_id = id, parent_id = operation_ParentId
-| project timestamp, kind, name, duration, span_id, parent_id, message
+| where operation_Id == "edbbd275e24afffe2b4e3c4862a7326b"
+| project timestamp, itemType, name, duration, span_id = id, parent_id = operation_ParentId, message
 | order by timestamp asc
 ```
 
@@ -359,7 +357,7 @@ To list only the bars, with the GenAI operation of each span:
 ```kusto
 union requests, dependencies
 | where timestamp > ago(1d)
-| where operation_Id == "be34c9cec1962babb4d06a5daaaa409a"
+| where operation_Id == "edbbd275e24afffe2b4e3c4862a7326b"
 | project timestamp, itemType, name, duration,
           gen_ai_operation = tostring(customDimensions["gen_ai.operation.name"]),
           span_id = id, parent_id = operation_ParentId
