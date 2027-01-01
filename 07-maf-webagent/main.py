@@ -6,10 +6,12 @@ from azure.identity import AzureCliCredential
 from agent_framework import Agent, MCPStreamableHTTPTool
 from agent_framework.openai import OpenAIChatClient
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 
 from opentelemetry import trace
+
+from a365_context import AGENT_ID, agent365_context
 
 
 app = FastAPI()
@@ -17,6 +19,9 @@ app = FastAPI()
 load_dotenv()
 
 tracer = trace.get_tracer("mafwebagent.tracer")
+
+AGENT_NAME = "MicrosoftTechAssistant"
+PORT = 8080
 
 # possible queries 
 # --> "Introduce yourself in one sentence and tell me how you can help."
@@ -82,12 +87,12 @@ def read_root():
     """
 
 @app.get("/invoke-agent/query")
-async def invoke_agent_endpoint(q: str):
+async def invoke_agent_endpoint(q: str, request: Request):
     logger.info(f"invoke_agent_endpoint called with query: {q}")
-    result = await invoke_agent(q)
+    result = await invoke_agent(q, request.client.host if request.client else None)
     return {"status": "Agent invoked", "result": result}
 
-async def invoke_agent(query:str) -> str:
+async def invoke_agent(query: str, client_ip: str | None = None) -> str:
     client = OpenAIChatClient(
         # "endpoint" parameter not needed since it will be inferred from the environment variable AZURE_OPENAI_ENDPOINT
         # "model" parameter not needed since it will be inferred from the environment variable AZURE_OPENAI_CHAT_MODEL
@@ -101,7 +106,8 @@ async def invoke_agent(query:str) -> str:
     )
     agent = Agent(
         client=client,
-        name="MicrosoftTechAssistant",
+        id=AGENT_ID,  # must match the identity registered in Agent 365
+        name=AGENT_NAME,
         instructions=(
             "You are a technical assistant specialized in Microsoft technologies. "
             "Always use the Microsoft Learn tools to answer technical questions, base your "
@@ -114,7 +120,10 @@ async def invoke_agent(query:str) -> str:
         tools=[microsoft_learn],
     )
 
-    with tracer.start_as_current_span("mafwebagent") as mafspan:
+    with (
+        agent365_context(AGENT_NAME, client_ip, PORT),
+        tracer.start_as_current_span("mafwebagent") as mafspan,
+    ):
         async with agent:
             answer = await agent.run(query)
         print(answer.text)   
@@ -126,4 +135,4 @@ async def invoke_agent(query:str) -> str:
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8080)
+    uvicorn.run(app, host="0.0.0.0", port=PORT)

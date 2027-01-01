@@ -13,7 +13,7 @@ Teams né Copilot, e lo rendo visibile a chi deve governarlo.
 | [0](#passo-0-capire-dove-voglio-arrivare) | Capisco cosa significa "integrare" e scelgo la strada | Fatto |
 | [1](#passo-1-preparare-gli-strumenti) | Preparo gli strumenti sul mio PC | Fatto |
 | [2](#passo-2-registrare-lagente) | Registro l'agente: blueprint e identità in Entra | Fatto |
-| [3](#passo-3-modificare-il-codice) | Modifico il codice: una sola telemetria, due destinazioni | In corso (3.1 fatto) |
+| [3](#passo-3-modificare-il-codice) | Modifico il codice: una sola telemetria, due destinazioni | Fatto |
 | 4 | Faccio una domanda e la ritrovo in admin center, Defender e Purview | Da fare |
 | 5 | Aggiungo il login con Entra alla pagina web, per sapere chi fa le domande | Da fare, solo quando S2S funziona |
 
@@ -322,8 +322,53 @@ use_microsoft_opentelemetry(
 
 - **Le destinazioni vanno chieste:** senza nessun `enable_...` la telemetria finisce solo sulla console.
 - **`enable_sensitive_data` va indicato:** se manca vale `False` e la variabile in `.env` viene ignorata.
-- **Agent 365 non riceve ancora nulla**, anche con `enable_a365=True`: in `.env`
-  `ENABLE_A365_OBSERVABILITY_EXPORTER` è `false`, e manca la funzione che fornisce il token (3.2).
+- **Per Agent 365 `enable_a365=True` non basta:** servono anche il token (3.2), gli ID negli span (3.3) e
+  `ENABLE_A365_OBSERVABILITY_EXPORTER=true` in `.env`.
 
 **Controllo:** apro la home page e in Application Insights trovo ancora la richiesta `GET /` con il suo
 log, collegati come prima.
+
+### 3.2 Il token
+
+`a365_token.py` esegue la catena vista al passo 2. La funzione `get_token(agent_id, tenant_id)` va
+passata alla configurazione:
+
+```python
+    a365_use_s2s_endpoint=True,      # l'agente si autentica come sé stesso
+    a365_token_resolver=get_token,
+```
+
+- Il primo token si chiede con una POST diretta, perché MSAL per Python non gestisce bene `fmi_path`. Il
+  secondo lo chiede `ClientAssertionCredential` di `azure-identity`, che lo conserva e lo rinnova da sé.
+- Se qualcosa va storto la funzione scrive l'errore nel log e restituisce `None`: un problema di
+  telemetria non deve fermare l'agente.
+
+### 3.3 Gli ID negli span
+
+Agent 365 scarta gli span che non dicono di quale agente e di quale tenant sono. In `main.py`:
+
+- `Agent(id=AGENT_ID, ...)` usa l'ID dell'identità registrata, non uno generato da Agent Framework;
+- `agent365_context(...)`, in `a365_context.py`, avvolge l'esecuzione e aggiunge agli span gli altri dati.
+
+| Dato | Valore |
+|---|---|
+| Tenant, agente, blueprint | Da `.env` |
+| Chiamante | Lo **sponsor**, dalle variabili `AGENT365OBSERVABILITY__SPONSOR*` che ho aggiunto in `.env` |
+| IP del chiamante | Quello del browser |
+| Conversazione | Un ID nuovo per ogni domanda, perché l'agente non ha memoria |
+| Canale | `web` |
+
+Due effetti da conoscere:
+
+- **Il baggage viaggia negli header.** Questi dati passano per il *baggage* di OpenTelemetry, che di norma
+  viene copiato in **ogni** chiamata HTTP in uscita: l'email dello sponsor arriverebbe anche al server MCP.
+  Con `OTEL_PROPAGATORS=tracecontext`, impostato in `monitoring_appinsights.py`, non succede.
+- **I messaggi dipendono da `ENABLE_SENSITIVE_DATA`.** Agent 365 considera obbligatori domanda e risposta
+  negli span, ma Agent Framework li registra solo con `true`. Finiscono così anche in Application
+  Insights.
+
+**Controllo:** faccio una domanda. Agent 365 risponde `200` con `"rejectedSpans": 0`, e la stessa richiesta
+è anche in Application Insights. Vengono inviati solo `invoke_agent`, `chat` ed `execute_tool`.
+
+> Ogni uso di un tool genera due span `execute_tool`, uno di Agent Framework e uno del client MCP: nei
+> conteggi di Agent 365 potrebbe risultare doppio.
