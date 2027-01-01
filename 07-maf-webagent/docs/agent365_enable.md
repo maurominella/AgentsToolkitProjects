@@ -11,10 +11,11 @@ Teams né Copilot, e lo rendo visibile a chi deve governarlo.
 | Passo | Cosa succede | Stato |
 |---|---|---|
 | [0](#passo-0-capire-dove-voglio-arrivare) | Capisco cosa significa "integrare" e scelgo la strada | Fatto |
-| [1](#passo-1-preparare-gli-strumenti) | Preparo gli strumenti sul mio PC | In corso |
-| 2 | Registro l'agente: blueprint e identità in Entra | Da fare |
-| 3 | Modifico il codice: una sola telemetria, due destinazioni | Da fare |
+| [1](#passo-1-preparare-gli-strumenti) | Preparo gli strumenti sul mio PC | Fatto |
+| [2](#passo-2-registrare-lagente) | Registro l'agente: blueprint e identità in Entra | Fatto |
+| [3](#passo-3-modificare-il-codice) | Modifico il codice: una sola telemetria, due destinazioni | In corso (3.1 fatto) |
 | 4 | Faccio una domanda e la ritrovo in admin center, Defender e Purview | Da fare |
+| 5 | Aggiungo il login con Entra alla pagina web, per sapere chi fa le domande | Da fare, solo quando S2S funziona |
 
 ## Passo 0: capire dove voglio arrivare
 
@@ -86,9 +87,22 @@ Le skill fanno alcune domande. Queste sono le risposte per un agente web:
 | Quali funzionalità? | **Register** e **Observability** | Work IQ richiede un utente, quindi con S2S non è disponibile |
 | Qual è il messaging endpoint? | **Nessuno** | Serve a ricevere messaggi da Teams |
 
-La scelta S2S ha una conseguenza: per Agent 365 chi "chiama" l'agente non è la persona davanti alla
-pagina, che è anonima, ma lo **sponsor**, cioè il responsabile dell'agente. Per vedere i singoli
-utenti dovrei aggiungere il login.
+**S2S** (*service-to-service*) significa che un programma si autentica **come sé stesso**, senza un
+utente. Con **OBO** (*on-behalf-of*) agisce invece per conto di un utente che ha fatto login.
+
+Nel mio agente ci sono tre identità da non confondere:
+
+| Chi | Come si autentica | Verso cosa |
+|---|---|---|
+| Chi apre la pagina web | Non si autentica: è anonimo | - |
+| Chi ha fatto `az login` sul PC dove gira l'app | `AzureCliCredential` (user token) | Azure OpenAI |
+| L'agente | S2S, con la sua identità (dal passo 2) | Agent 365, per la telemetria |
+
+Nella demo in locale le prime due sono la stessa persona: io. Ma l'app non lo sa: se un collega apre la
+pagina dal suo PC, le chiamate al modello partono comunque con il **mio** utente.
+
+Per questo, come "chiamante", ad Agent 365 indico lo **sponsor**, cioè il responsabile dell'agente. Per
+vedere chi fa davvero le domande dovrei aggiungere il login alla pagina.
 
 ### Perché partire da un agente già strumentato
 
@@ -123,10 +137,12 @@ gestisce entrambe. Punti da controllare al passo 3:
 | Ruolo Global Administrator (o qualcuno che approvi i permessi) | OK |
 | Nel tenant: applicazione Entra "Agent 365 CLI", gestita da Microsoft | OK |
 | Azure CLI con login attivo | OK |
-| .NET 10 SDK | **Manca** (ho la 9) |
-| Sul PC: programma a riga di comando `a365` | **Manca** |
-| GitHub CLI `gh`, con il comando `gh skill` | **Manca** |
-| Agent 365 Skills | **Mancano** |
+| .NET 10 SDK | OK (10.0.405, accanto alla 9) |
+| Sul PC: programma a riga di comando `a365` | OK (3.0.6) |
+| GitHub CLI `gh`, con il comando `gh skill` | OK (2.108.0) |
+| Agent 365 Skills | OK (8 skill) |
+| PowerShell 7, usato dalla CLI per i permessi in Microsoft Graph | OK (7.6.11) |
+| Da WSL: un modo per aprire il browser di Windows | OK (`wslview`) |
 
 ### Programma e applicazione: perché "Agent 365 CLI" compare due volte
 
@@ -154,7 +170,8 @@ redirect URI.
 ### Mettere al sicuro i segreti
 
 Lo faccio **per primo**. La registrazione crea una credenziale per l'agente e la scrive in file del
-progetto: `.env` era già ignorato da Git, e in `.gitignore` ho aggiunto i file generati da Agent 365.
+progetto, su Linux in chiaro. In `.gitignore`, oltre a `.env`, ci sono quindi `a365.config.json`,
+`a365.generated.config.json`, `appsettings.json` e `.a365-workspace-detection.local.json`.
 
 ### Installare
 
@@ -188,19 +205,125 @@ sudo apt update && sudo apt install -y gh
 gh auth login
 ```
 
-**4. Le skill**, nel mio profilo (`--scope user`) per non aggiungerle al repo:
+**4. Le skill**, nel mio profilo per non aggiungerle al repo. Prima scarico il repository ufficiale, poi
+le installo da lì:
 
 ```bash
-gh skill install microsoft/agent365-skills --all --agent github-copilot --scope user
+git clone --depth 1 https://github.com/microsoft/agent365-skills.git ~/git_repos/agent365-skills
+gh skill install ~/git_repos/agent365-skills --from-local --all --dir ~/.agents/skills
+ls ~/.agents/skills
 ```
 
-Alla fine riavvio VS Code, così l'assistente le vede.
+> La documentazione propone `gh skill add microsoft/agent365-skills`. Con il mio account si blocca con
+> *"Resource protected by organization SAML enforcement"*, perché il token di `gh` non è autorizzato per
+> l'organizzazione Microsoft. Con il clone il problema non si pone. Inoltre alcune skill usano il file
+> `plugins/agent365/shared/agent-detection.md`, che l'installazione non copia ma che nel clone c'è.
+
+Poi riavvio VS Code, così l'assistente le vede.
+
+**5. PowerShell.** Il mio PC è ARM64 e il pacchetto `apt` c'è solo per Intel/AMD, quindi lo installo con
+`dotnet`. Indico la versione perché la 7.6 è quella fatta per .NET 10:
+
+```bash
+dotnet tool install --global PowerShell --version 7.6.11
+pwsh --version
+```
+
+**6. Il browser.** La CLI apre il browser per il login, ma in Ubuntu su WSL non ce n'è uno: senza questo
+passaggio resta ferma su *"Opening browser for authentication..."*. `wslview` apre quello di Windows:
+
+```bash
+sudo apt install -y wslu
+echo 'export BROWSER=wslview' >> ~/.bashrc
+source ~/.bashrc
+xdg-open https://entra.microsoft.com    # prova: deve aprirsi in Windows
+```
 
 ### Controllare
 
 ```bash
-a365 setup requirements    # verifica i prerequisiti e, se serve, propone come sistemarli
+cd ~/git_repos/AgentsToolkitProjects/07-maf-webagent
+a365 setup requirements
 ```
 
-Su WSL il login avviene con un **codice da inserire nel browser** (device code). Se il tenant lo
-blocca compare l'errore `AADSTS530035`: in quel caso eseguo la CLI da Windows.
+Il comando esegue controlli e, se mancano, installa da solo i moduli PowerShell di Microsoft Graph. Chiede
+il login **due volte**: prima nel browser, poi con un codice da inserire in
+`https://login.microsoft.com/device`. In entrambi i casi uso l'utente del tenant, non quello aziendale.
+
+Esito:
+
+| Controllo | Risultato |
+|---|---|
+| PowerShell Modules | Pass |
+| Azure Authentication | Pass |
+| Client App Configuration (`f54280f4-...`, l'applicazione di Microsoft) | Pass |
+| Frontier Preview Program | Avviso da ignorare: serve solo per gli *AI teammate* |
+
+> Se il tenant blocca il login con codice compare `AADSTS530035`: in quel caso eseguo la CLI da Windows.
+
+## Passo 2: registrare l'agente
+
+```bash
+a365 setup all --agent-name maf-webagent --authmode s2s --dry-run    # mostra cosa farebbe
+a365 setup all --agent-name maf-webagent --authmode s2s
+```
+
+È lo stesso comando che lancerebbe la skill `make-a365-agent`. Non uso `--m365`, che serve a ricevere
+messaggi da Teams, né `--aiteammate`.
+
+| Oggetto creato | A cosa serve |
+|---|---|
+| **Blueprint** | Il modello dell'agente in Entra. Custodisce le credenziali |
+| **Agent identity** | L'identità di questo agente. È l'ID da usare nella telemetria |
+| **Agent registration** | Lo fa comparire nel registry e lo autorizza a inviare la telemetria |
+
+Le impostazioni finiscono in `.env`, in aggiunta a quelle che c'erano già.
+
+### Attenzione a
+
+- **Il client secret viene stampato a schermo.** Se condivido l'output lo tolgo; se mi sfugge, ne genero
+  uno nuovo nel blueprint e aggiorno `.env` e `a365.generated.config.json`.
+- **Permessi più ampi del necessario.** Il consenso concede al blueprint permessi delegati su tutto il
+  tenant, tra cui `Mail.ReadWrite`, `Mail.Send` e `Files.ReadWrite.All`. La simulazione non li elenca.
+  Questo agente non li usa, quindi li ho revocati tutti. Resta solo il ruolo applicativo
+  `AgentIdentity.CreateAsManager`, con cui il blueprint gestisce le sue identità.
+- **Due ID simili in `.env`.** `AGENT365OBSERVABILITY__AGENTID` è l'identità dell'agente, mentre
+  `AGENT_ID` è il **blueprint**: usarlo nella telemetria darebbe `403`.
+
+### Come l'agente ottiene il token
+
+```text
+blueprint + secret ──► token intermedio (fmi_path = ID dell'agente) ──► token dell'agente per Agent 365
+```
+
+Il token finale è *app-only* e non contiene né ruoli né scope: l'autorizzazione deriva dalla
+registrazione, non da un permesso.
+
+## Passo 3: modificare il codice
+
+### 3.1 Una sola configurazione
+
+In `monitoring_appinsights.py`, `use_microsoft_opentelemetry()` prende il posto di
+`configure_azure_monitor()`:
+
+| | Prima | Adesso |
+|---|---|---|
+| **Pacchetto** | `azure-monitor-opentelemetry` | `microsoft-opentelemetry` |
+| **Import** | `azure.monitor.opentelemetry` | `microsoft.opentelemetry` |
+| **Destinazioni** | Application Insights | Application Insights, Agent 365, OTLP, console |
+
+```python
+use_microsoft_opentelemetry(
+    enable_azure_monitor=True,   # destinazione 1: Application Insights
+    enable_a365=True,            # destinazione 2: Agent 365
+    enable_sensitive_data=os.environ.get("ENABLE_SENSITIVE_DATA", "false").lower() == "true",
+)
+```
+
+- **Le destinazioni vanno chieste:** senza nessun `enable_...` la telemetria finisce solo sulla console.
+- **`enable_sensitive_data` va indicato:** se manca vale `False` e la variabile in `.env` viene ignorata.
+- **Agent 365 non riceve ancora nulla**, anche con `enable_a365=True`: in `.env`
+  `ENABLE_A365_OBSERVABILITY_EXPORTER` è `false`, e manca la funzione che fornisce il token (3.2).
+
+**Controllo:** apro la home page e in Application Insights trovo ancora la richiesta `GET /` con il suo
+log, collegati come prima.

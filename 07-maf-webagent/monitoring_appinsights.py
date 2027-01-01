@@ -23,11 +23,14 @@ if os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"):
     # Give this app a distinct cloud role name so ALL its telemetry (traces, requests,
     # dependencies) is stamped with cloud_RoleName == this value. This is what lets you
     # isolate it in a shared Application Insights resource (e.g. away from APIM noise).
-    # Must be set BEFORE configure_azure_monitor() reads the environment.
+    # Must be set BEFORE use_microsoft_opentelemetry() reads the environment.
     os.environ.setdefault("OTEL_SERVICE_NAME", SERVICE_NAME)  # it is set only if not already defined
 
-    from azure.monitor.opentelemetry import configure_azure_monitor
-    configure_azure_monitor(logging_level=logging.INFO)  # capture INFO+ in App Insights (default is WARNING)
+    from microsoft.opentelemetry import use_microsoft_opentelemetry
+    use_microsoft_opentelemetry(
+        enable_azure_monitor=True, # destinazione 1: Application Insights
+        enable_a365=True,          # destinazione 2: Agent 365, True al punto 3.2
+        enable_sensitive_data=os.environ.get("ENABLE_SENSITIVE_DATA", "false").lower() == "true")
 
 
 # Configure logging - WARNING for everything else, while INFO for this module only

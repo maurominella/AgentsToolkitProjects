@@ -3,5 +3,5 @@ agent-framework
 azure-identity
 uvicorn
 python-dotenv
-azure-monitor-opentelemetry
+microsoft-opentelemetry
 python-dotenv

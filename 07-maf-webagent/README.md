@@ -95,6 +95,10 @@ Entra and Agent 365 objects, and ignored local files such as `.env`.
 
 ### Code changes
 
+> This is the code at the tag `07-step1-appinsights_tag`. Step 2 replaces `configure_azure_monitor()`
+> and its package with `use_microsoft_opentelemetry()` from `microsoft-opentelemetry`, which can also
+> export to Agent 365: see [docs/agent365_enable.md](docs/agent365_enable.md) (in Italian).
+
 1. **Add the shared module** `monitoring_appinsights.py` (from the OpenTelemetry module built for
    these samples). It:
    - calls `load_dotenv()` first;
