@@ -121,12 +121,35 @@ gestisce entrambe. Punti da controllare al passo 3:
 |---|---|
 | Licenza Microsoft 365 E7 o Agent 365 assegnata ad almeno un utente | OK |
 | Ruolo Global Administrator (o qualcuno che approvi i permessi) | OK |
-| App "Agent 365 CLI" di Microsoft presente nel tenant | OK |
+| Nel tenant: applicazione Entra "Agent 365 CLI", gestita da Microsoft | OK |
 | Azure CLI con login attivo | OK |
 | .NET 10 SDK | **Manca** (ho la 9) |
-| CLI `a365` | **Manca** |
+| Sul PC: programma a riga di comando `a365` | **Manca** |
 | GitHub CLI `gh`, con il comando `gh skill` | **Manca** |
 | Agent 365 Skills | **Mancano** |
+
+### Programma e applicazione: perché "Agent 365 CLI" compare due volte
+
+Il **programma** `a365` è quello che lancio dal terminale. L'**applicazione** in Entra è l'identità con
+cui il programma si presenta quando faccio login. È lo stesso schema di Azure CLI, che ho già usato per
+ottenere uno user token per le mie API. Cambia la **risorsa** per cui si chiede il token, ed è per
+questo che stavolta non devo abilitare nulla:
+
+| | `az` verso una mia API | `a365` |
+|---|---|---|
+| **Applicazione client** (di Microsoft, stesso ID in tutti i tenant) | Microsoft Azure CLI `04b07795-8ddb-461a-bbee-02f9e1bf7b46` | Agent 365 CLI `f54280f4-395e-4ea8-9e48-bf2d4952aa14` |
+| **Risorsa** | La **mia** API, esposta dalla mia app registration | Microsoft Graph e i servizi Agent 365, che sono **di Microsoft** |
+| **Chi autorizza il client** | Io, in *Expose an API → Authorized client applications* | Microsoft, che ha già predisposto i permessi |
+| **Cosa devo fare** | Aggiungere l'ID del client alla mia app | Solo login |
+| **La trovo in *Enterprise applications*?** | Non sempre: funziona anche se non c'è | Sì, e `a365` lo verifica |
+
+In entrambi i casi ottengo uno **user token**: il programma agisce per conto mio e può fare solo ciò che
+posso fare io. L'applicazione "Agent 365 CLI" è gestita da Microsoft: non le aggiungo permessi né
+redirect URI.
+
+> **Da non confondere con l'identità dell'agente**, che creo al passo 2. "Agent 365 CLI" serve a *me*
+> per configurare le cose. Il blueprint e l'identità dell'agente servono all'*agente* per inviare la
+> telemetria, con un token **senza utente** (S2S).
 
 ### Mettere al sicuro i segreti
 
