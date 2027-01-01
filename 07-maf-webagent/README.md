@@ -159,14 +159,14 @@ For this reason the final answer can be recorded twice, by two different authors
 | Application Insights table | `traces` | `dependencies` |
 | Depends on the flag? | **Yes**, only with `true` | **No**, always written |
 
-- **Question and answer only**: the flag is not needed. The [query below](#kql-queries) reads copy 2,
-  so it works with both values.
+- **Question and answer only**: the flag is not needed. [Query 3](kql_queries.md#3-questions-and-answers)
+  reads copy 2, so it works with both values.
 - **System prompt, messages exchanged with the model, tool arguments and results**: set the flag to
   `true` and restart the app. Only the new requests are affected.
 
 > **`false` does not mean "no sensitive data in Application Insights".** The question is written by
 > `logger.info(...)` and the answer by `set_attribute(...)`, whatever the flag. To keep them out of
-> the telemetry, remove them from the code too; the query below will then not find them.
+> the telemetry, remove them from the code too; query 3 will then not find them.
 
 [Back to contents](#contents)
 
@@ -205,83 +205,31 @@ the `traces` table. The two products use the same words with different meanings:
   does not mean that it is a log.
 
 A log written while a span is active is linked to it: `operation_Id` is the trace ID and
-`operation_ParentId` is the ID of the span that was active. This query shows the latest
-"home page was called" log next to its request:
-
-```kusto
-let op = toscalar(
-    traces
-    | where cloud_RoleName == "07-maf-webagent" and message == "home page was called"
-    | top 1 by timestamp desc
-    | project operation_Id);
-union requests, dependencies, traces
-| where operation_Id == op
-| project timestamp, itemType, name, message, id, operation_ParentId
-| order by timestamp asc
-```
+`operation_ParentId` is the ID of the span that was active. To see it, run
+[query 7](kql_queries.md#7-a-log-next-to-its-request).
 
 [Back to contents](#contents)
 
 ### KQL queries
 
-Run them in Application Insights → **Logs**. Adjust the time range.
+The queries are in **[kql_queries.md](kql_queries.md)**, with an explanation of each one:
 
-**All logs of the app.** With `ENABLE_SENSITIVE_DATA=true` this includes many JSON records: the
-GenAI events of Agent Framework (system prompt, user message, tool calls, MCP tool results, final
-answer).
-
-```kusto
-traces
-| where timestamp > ago(30m) and cloud_RoleName == "07-maf-webagent"
-| project timestamp, message, cloud_RoleName, operation_Id
-| order by timestamp desc
-```
-
-**Only the application's own logs** (tagged by `monitoring_appinsights.py`):
-
-```kusto
-traces
-| where timestamp > ago(30m) and cloud_RoleName == "07-maf-webagent"
-| where customDimensions.log_source == "app"
-| project timestamp, message, operation_Id
-| order by timestamp desc
-```
-
-**One row per request, with question and final answer.** Every request has its own
-`operation_Id`. The question is a log (`traces`), the answer is an attribute of the `mafwebagent`
-span (`dependencies`), so the query needs both tables. It works with any value of
-`ENABLE_SENSITIVE_DATA`.
-
-```kusto
-union traces, dependencies
-| where timestamp > ago(30m) and cloud_RoleName == "07-maf-webagent"
-| summarize
-    question = take_anyif(message, message startswith "invoke_agent_endpoint called"),
-    answer   = take_anyif(tostring(customDimensions["mafwebagent.answer"]), name == "mafwebagent"),
-    start    = min(timestamp)
-  by operation_Id
-| where isnotempty(question)
-| order by start desc
-```
-
-> When you expand a row, the portal hides the empty columns: if `answer` is missing, it is empty (for
-> example because the request failed).
-
-**Find the requests and their `operation_Id`.** Spans are in `requests` and `dependencies`, not in
-`traces`. The form sends the question with a `GET`, so look for `GET /invoke-agent/query`.
-
-```kusto
-requests
-| where timestamp > ago(1h) and cloud_RoleName == "07-maf-webagent"
-| project timestamp, name, duration, operation_Id
-| order by timestamp desc
-```
+| To see... | Query |
+|---|---|
+| all the logs, including those of the libraries | [1](kql_queries.md#1-all-logs-of-the-app) |
+| only the logs written by this app | [2](kql_queries.md#2-only-the-applications-own-logs) |
+| one row per request, with question and final answer | [3](kql_queries.md#3-questions-and-answers) |
+| the HTTP requests and their `operation_Id` | [4](kql_queries.md#4-requests-and-their-operation_id) |
+| everything that happened in one request | [5](kql_queries.md#5-everything-about-one-request) |
+| where the time was spent in one request | [6](kql_queries.md#6-only-the-timeline-bars-of-one-request) |
+| how a log is linked to its request | [7](kql_queries.md#7-a-log-next-to-its-request) |
 
 [Back to contents](#contents)
 
 ### Timeline of a request (end-to-end transaction)
 
-1. Copy the `operation_Id` of a `GET /invoke-agent/query` request (query above).
+1. Copy the `operation_Id` of a `GET /invoke-agent/query` request
+   ([query 4](kql_queries.md#4-requests-and-their-operation_id)).
 2. In Application Insights open **Transaction search**, paste the `operation_Id` in the search box
    and open a result.
 
@@ -334,35 +282,9 @@ already contains another query, the result can be confusing:
 **One `operation_Id` = one timeline.** To open the timeline of any row, copy its `operation_Id` and
 search it in **Transaction search**.
 
-**To rebuild the timeline in Logs**, put the cursor on a single query like this one and run it (the
-`operation_Id` is the one of the timeline above: replace it with yours).
-`id` and `operation_ParentId` give the parent-child structure of the spans:
-
-```kusto
-union requests, dependencies, traces, exceptions
-| where timestamp > ago(1d)
-| where operation_Id == "edbbd275e24afffe2b4e3c4862a7326b"
-| project timestamp, itemType, name, duration, span_id = id, parent_id = operation_ParentId, message
-| order by timestamp asc
-```
-
-- `requests` and `dependencies` are the bars of the timeline (`duration` in ms): the incoming
-  `GET /invoke-agent/query`, the MCP calls, `invoke_agent`, the `chat` calls and `execute_tool`.
-- `traces` are the logs of the operation (the **Logs & Events** of the timeline), including the
-  GenAI events when `ENABLE_SENSITIVE_DATA=true`.
-- A span whose `parent_id` is the `span_id` of another one is nested under it in the timeline.
-
-To list only the bars, with the GenAI operation of each span:
-
-```kusto
-union requests, dependencies
-| where timestamp > ago(1d)
-| where operation_Id == "edbbd275e24afffe2b4e3c4862a7326b"
-| project timestamp, itemType, name, duration,
-          gen_ai_operation = tostring(customDimensions["gen_ai.operation.name"]),
-          span_id = id, parent_id = operation_ParentId
-| order by timestamp asc
-```
+**To rebuild the timeline in Logs**, use the same `operation_Id` in
+[query 5](kql_queries.md#5-everything-about-one-request) (spans and logs) or
+[query 6](kql_queries.md#6-only-the-timeline-bars-of-one-request) (only the bars).
 
 [Back to contents](#contents)
 
