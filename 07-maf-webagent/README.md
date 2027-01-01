@@ -59,6 +59,7 @@ Example questions:
 - **Branches** (`*_branch`) are where you work: they move forward with every commit.
 
 Both are labels on a commit: merging a branch moves `main` to its commits, it does not copy the tag.
+For a step-by-step explanation, see [docs/git.md](docs/git.md) (in Italian).
 
 **Develop a step** on its own branch, starting from the tag of the previous one:
 
@@ -170,7 +171,7 @@ For this reason the final answer can be recorded twice, by two different authors
 | Application Insights table | `traces` | `dependencies` |
 | Depends on the flag? | **Yes**, only with `true` | **No**, always written |
 
-- **Question and answer only**: the flag is not needed. [Query 3](kql_queries.md#3-questions-and-answers)
+- **Question and answer only**: the flag is not needed. [Query 3](docs/kql_queries.md#3-questions-and-answers)
   reads copy 2, so it works with both values.
 - **System prompt, messages exchanged with the model, tool arguments and results**: set the flag to
   `true` and restart the app. Only the new requests are affected.
@@ -217,30 +218,30 @@ the `traces` table. The two products use the same words with different meanings:
 
 A log written while a span is active is linked to it: `operation_Id` is the trace ID and
 `operation_ParentId` is the ID of the span that was active. To see it, run
-[query 7](kql_queries.md#7-a-log-next-to-its-request).
+[query 7](docs/kql_queries.md#7-a-log-next-to-its-request).
 
 [Back to contents](#contents)
 
 ### KQL queries
 
-The queries are in **[kql_queries.md](kql_queries.md)**, with an explanation of each one:
+The queries are in **[docs/kql_queries.md](docs/kql_queries.md)**, with an explanation of each one:
 
 | To see... | Query |
 |---|---|
-| all the logs, including those of the libraries | [1](kql_queries.md#1-all-logs-of-the-app) |
-| only the logs written by this app | [2](kql_queries.md#2-only-the-applications-own-logs) |
-| one row per request, with question and final answer | [3](kql_queries.md#3-questions-and-answers) |
-| the HTTP requests and their `operation_Id` | [4](kql_queries.md#4-requests-and-their-operation_id) |
-| everything that happened in one request | [5](kql_queries.md#5-everything-about-one-request) |
-| where the time was spent in one request | [6](kql_queries.md#6-only-the-timeline-bars-of-one-request) |
-| how a log is linked to its request | [7](kql_queries.md#7-a-log-next-to-its-request) |
+| all the logs, including those of the libraries | [1](docs/kql_queries.md#1-all-logs-of-the-app) |
+| only the logs written by this app | [2](docs/kql_queries.md#2-only-the-applications-own-logs) |
+| one row per request, with question and final answer | [3](docs/kql_queries.md#3-questions-and-answers) |
+| the HTTP requests and their `operation_Id` | [4](docs/kql_queries.md#4-requests-and-their-operation_id) |
+| everything that happened in one request | [5](docs/kql_queries.md#5-everything-about-one-request) |
+| where the time was spent in one request | [6](docs/kql_queries.md#6-only-the-timeline-bars-of-one-request) |
+| how a log is linked to its request | [7](docs/kql_queries.md#7-a-log-next-to-its-request) |
 
 [Back to contents](#contents)
 
 ### Timeline of a request (end-to-end transaction)
 
 1. Copy the `operation_Id` of a `GET /invoke-agent/query` request
-   ([query 4](kql_queries.md#4-requests-and-their-operation_id)).
+   ([query 4](docs/kql_queries.md#4-requests-and-their-operation_id)).
 2. In Application Insights open **Transaction search**, paste the `operation_Id` in the search box
    and open a result.
 
@@ -267,7 +268,7 @@ Request        GET /invoke-agent/query                       ~13.6 s
 
 Durations and the number of model and tool calls change from one request to another.
 
-![End-to-end transaction timeline of one request](image_01_timeline.png)
+![End-to-end transaction timeline of one request](docs/image_01_timeline.png)
 
 Select a span to see its details. On an **LLM** span, the **Input + Output** tab shows the system
 prompt, the user message and the generated tool calls (with `ENABLE_SENSITIVE_DATA=true`); the
@@ -281,7 +282,7 @@ tools per agent.
 **View in Logs** opens Logs with a query for all the telemetry of the operation. If the editor
 already contains another query, the result can be confusing:
 
-![Logs editor with two queries](image_02_logs.png)
+![Logs editor with two queries](docs/image_02_logs.png)
 
 - The editor holds **two queries**, separated by an empty line. **Run** executes only the query
   where the cursor is.
@@ -294,8 +295,8 @@ already contains another query, the result can be confusing:
 search it in **Transaction search**.
 
 **To rebuild the timeline in Logs**, use the same `operation_Id` in
-[query 5](kql_queries.md#5-everything-about-one-request) (spans and logs) or
-[query 6](kql_queries.md#6-only-the-timeline-bars-of-one-request) (only the bars).
+[query 5](docs/kql_queries.md#5-everything-about-one-request) (spans and logs) or
+[query 6](docs/kql_queries.md#6-only-the-timeline-bars-of-one-request) (only the bars).
 
 [Back to contents](#contents)
 

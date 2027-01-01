@@ -1,7 +1,7 @@
 # KQL queries for 07-maf-webagent
 
 Queries to read the telemetry of this sample in Application Insights. For the meaning of logs,
-traces and spans see the [README](README.md#logs-or-traces-opentelemetry-and-application-insights-names).
+traces and spans see the [README](../README.md#logs-or-traces-opentelemetry-and-application-insights-names).
 
 | # | Query | Question it answers |
 |---|---|---|
@@ -90,7 +90,7 @@ union traces, dependencies    // the question is a log, the answer is in a span
 `take_anyif(value, condition)` takes the value from a record of the group that matches the condition:
 here the text of the log written by `logger.info(...)`, and the attribute set on the `mafwebagent`
 span. Both are written by `main.py`, so the query works with
-[any value of `ENABLE_SENSITIVE_DATA`](README.md#what-enable_sensitive_data-controls).
+[any value of `ENABLE_SENSITIVE_DATA`](../README.md#what-enable_sensitive_data-controls).
 
 > When you expand a row, the portal hides the empty columns: if `answer` is missing, it is empty (for
 > example because the request failed).
@@ -106,7 +106,7 @@ requests                      // the HTTP requests received by the app
 
 The questions are the rows named `GET /invoke-agent/query`; `GET /` is the home page. Copy the
 `operation_Id` of a row to use it in queries 5 and 6, or in **Transaction search** to open its
-[timeline](README.md#timeline-of-a-request-end-to-end-transaction).
+[timeline](../README.md#timeline-of-a-request-end-to-end-transaction).
 
 ## Details of one request
 
