@@ -125,7 +125,7 @@ gestisce entrambe. Punti da controllare al passo 3:
 - **`ENABLE_SENSITIVE_DATA`:** la nuova funzione ha un parametro proprio, `False` se non lo indico, che
   prevale sul valore nel file `.env`;
 - **radice dell'esecuzione:** Agent 365 vuole `invoke_agent` in cima, mentre da noi sopra ci sono
-  `GET /invoke-agent/query` e `mafwebagent`. Al passo 4 ho verificato che funziona lo stesso.
+  `POST /invoke-agent/query` e `mafwebagent`. Al passo 4 ho verificato che funziona lo stesso.
 
 ## Passo 1: preparare gli strumenti
 
@@ -406,7 +406,12 @@ CloudAppEvents
 | `ExecuteToolBySDK` | 2 | `Execute Tool`, registrato due volte |
 
 L'ID di conversazione è lo stesso nei due posti: permette a chi lavora sulla sicurezza di passare allo
-sviluppatore un caso preciso.
+sviluppatore un caso preciso. Per farlo uso quello di `InvokeAgent` o `ExecuteToolBySDK`.
+
+> **Non quello di `InferenceCall`.** Dalla seconda chiamata al modello in poi, Agent Framework lo
+> sostituisce con l'ID della risposta di Azure OpenAI (`resp_...`): se filtro per conversazione, quelle
+> righe non compaiono. Per fissarlo esiste solo una funzione interna della libreria, che preferisco non
+> usare.
 
 > Se la query resta su *Loading* o risponde *"An unexpected error occurred"*, è un problema temporaneo di
 > Defender: dopo qualche minuto funziona.

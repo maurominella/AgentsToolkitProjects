@@ -8,6 +8,7 @@ from agent_framework.openai import OpenAIChatClient
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
+from pydantic import BaseModel
 
 from opentelemetry import trace
 
@@ -69,9 +70,11 @@ def read_root():
                 answer.textContent = "Processing...";
 
                 try {
-                    const response = await fetch(
-                        `/invoke-agent/query?q=${encodeURIComponent(question.value)}`
-                    );
+                    const response = await fetch("/invoke-agent/query", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ q: question.value })
+                    });
                     if (!response.ok) {
                         throw new Error(`HTTP error ${response.status}`);
                     }
@@ -86,10 +89,14 @@ def read_root():
     </html>
     """
 
-@app.get("/invoke-agent/query")
-async def invoke_agent_endpoint(q: str, request: Request):
-    logger.info(f"invoke_agent_endpoint called with query: {q}")
-    result = await invoke_agent(q, request.client.host if request.client else None)
+class Question(BaseModel):
+    q: str
+
+# POST, not GET: the URL is always recorded in the telemetry, so it must not contain the question
+@app.post("/invoke-agent/query")
+async def invoke_agent_endpoint(question: Question, request: Request):
+    logger.info(f"invoke_agent_endpoint called with query: {question.q}")
+    result = await invoke_agent(question.q, request.client.host if request.client else None)
     return {"status": "Agent invoked", "result": result}
 
 async def invoke_agent(query: str, client_ip: str | None = None) -> str:

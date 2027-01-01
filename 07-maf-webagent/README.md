@@ -1,7 +1,7 @@
 # 07-maf-webagent
 
 A web agent built with Microsoft Agent Framework (MAF). A FastAPI page shows a text box; the
-question is sent to `GET /invoke-agent/query?q=...`, which runs the `MicrosoftTechAssistant` agent. It
+question is sent to `POST /invoke-agent/query`, which runs the `MicrosoftTechAssistant` agent. It
 answers technical questions about Microsoft technologies:
 
 - model: Azure OpenAI (`OpenAIChatClient`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_CHAT_MODEL`),
@@ -183,6 +183,9 @@ For this reason the final answer can be recorded twice, by two different authors
 > **`false` does not mean "no sensitive data in Application Insights".** The question is written by
 > `logger.info(...)` and the answer by `set_attribute(...)`, whatever the flag. To keep them out of
 > the telemetry, remove them from the code too; query 3 will then not find them.
+>
+> The question is sent with a `POST` for the same reason: the URL of a request is always recorded, so
+> with `GET ...?q=<question>` it would stay in the telemetry anyway.
 
 [Back to contents](#contents)
 
@@ -244,7 +247,7 @@ The queries are in **[docs/kql_queries.md](docs/kql_queries.md)**, with an expla
 
 ### Timeline of a request (end-to-end transaction)
 
-1. Copy the `operation_Id` of a `GET /invoke-agent/query` request
+1. Copy the `operation_Id` of a `POST /invoke-agent/query` request
    ([query 4](docs/kql_queries.md#4-requests-and-their-operation_id)).
 2. In Application Insights open **Transaction search**, paste the `operation_Id` in the search box
    and open a result.
@@ -255,7 +258,7 @@ The queries are in **[docs/kql_queries.md](docs/kql_queries.md)**, with an expla
 3. The **End-to-end transaction details** view shows the Gantt timeline of the request:
 
 ```text
-Request        GET /invoke-agent/query                       ~13.6 s
+Request        POST /invoke-agent/query                      ~13.6 s
 └─ Internal  mafwebagent                                      ~13.5 s  (custom span)
    ├─ MCP send server/discover → POST learn.microsoft.com/api/mcp
    ├─ initialize
@@ -273,6 +276,8 @@ Request        GET /invoke-agent/query                       ~13.6 s
 Durations and the number of model and tool calls change from one request to another.
 
 ![End-to-end transaction timeline of one request](docs/image_01_timeline.png)
+
+> The screenshots were taken when the question was still sent with a `GET`.
 
 Select a span to see its details. On an **LLM** span, the **Input + Output** tab shows the system
 prompt, the user message and the generated tool calls (with `ENABLE_SENSITIVE_DATA=true`); the

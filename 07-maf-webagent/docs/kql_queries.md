@@ -104,7 +104,7 @@ requests                      // the HTTP requests received by the app
 | order by timestamp desc
 ```
 
-The questions are the rows named `GET /invoke-agent/query`; `GET /` is the home page. Copy the
+The questions are the rows named `POST /invoke-agent/query`; `GET /` is the home page. Copy the
 `operation_Id` of a row to use it in queries 5 and 6, or in **Transaction search** to open its
 [timeline](../README.md#timeline-of-a-request-end-to-end-transaction).
 
@@ -124,7 +124,7 @@ union requests, dependencies, traces, exceptions
 
 It is the timeline of the portal as a table:
 
-- `request` and `dependency` rows are the **bars**: the incoming `GET /invoke-agent/query`, the MCP
+- `request` and `dependency` rows are the **bars**: the incoming `POST /invoke-agent/query`, the MCP
   calls, `invoke_agent`, the `chat` calls and `execute_tool`. They have a `name` and a `duration`.
 - `trace` rows are the **logs**: they have a `message` and no `duration`.
 - A row whose `parent_id` is the `span_id` of another row is nested under it in the timeline.
