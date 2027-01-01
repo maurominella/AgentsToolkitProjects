@@ -16,7 +16,7 @@ sample used to show, step by step, how to add observability:
 |---|---|---|
 | 0 | `07-step0-baseline_tag` | The agent, without telemetry. |
 | 1 | `07-step1-appinsights_tag` | Telemetry to Application Insights (this README). |
-| 2 | `07-step2-agent365_tag` | Telemetry to Agent 365, with the Agent 365 Skills (to do). |
+| 2 | `07-step2-agent365_tag` | Telemetry to Agent 365, with the Agent 365 Skills (in progress, see [docs/agent365_enable.md](docs/agent365_enable.md), in Italian). |
 
 ## Contents
 
