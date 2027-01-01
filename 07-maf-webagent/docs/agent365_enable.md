@@ -14,7 +14,7 @@ Teams né Copilot, e lo rendo visibile a chi deve governarlo.
 | [1](#passo-1-preparare-gli-strumenti) | Preparo gli strumenti sul mio PC | Fatto |
 | [2](#passo-2-registrare-lagente) | Registro l'agente: blueprint e identità in Entra | Fatto |
 | [3](#passo-3-modificare-il-codice) | Modifico il codice: una sola telemetria, due destinazioni | Fatto |
-| [4](#passo-4-ritrovare-la-domanda-nei-portali) | Faccio una domanda e la ritrovo in admin center, Defender e Purview | Fatto (Purview da riverificare) |
+| [4](#passo-4-ritrovare-la-domanda-nei-portali) | Faccio una domanda e la ritrovo in admin center, Defender e Purview | Fatto (in Purview l'IBAN di prova non risulta rilevato) |
 | 5 | Aggiungo il login con Entra alla pagina web, per sapere chi fa le domande | Da fare |
 
 ## Passo 0: capire dove voglio arrivare
@@ -425,5 +425,29 @@ Cerco per intervallo di tempo, **in UTC**, e per *Record types* `AIInvokeAgent`,
 `AIInferenceCall`. La ricerca è un job che prosegue anche a pagina chiusa. I dati possono arrivare dopo
 più di un'ora: se non trovo nulla, ripeto la ricerca più tardi.
 
-**DSPM** (*Data Security Posture Management*) mostra in *Activity explorer*, scheda *AI activities*, le
-interazioni con gli agenti e i dati sensibili che contengono.
+Esito: 46 eventi, gli stessi che Application Insights registra per quelle 5 domande. La colonna *User* è
+compilata solo per `InvokeAgent`: nelle altre righe indicherebbe l'account utente **dell'agente**, che
+quello standard non ha.
+
+**DSPM** (*Data Security Posture Management*) è la vista sui dati sensibili:
+
+- **AI observability:** gli agenti attivi e quanti hanno avuto interazioni con dati sensibili;
+- **Discover → Activity explorer → AI activities:** le singole interazioni e i dati sensibili rilevati.
+
+**Prova con un dato sensibile.** Ho scritto in una domanda un IBAN di esempio, valido. Non un numero di
+carta di prova: Purview li ignora apposta. Esito, circa due ore dopo:
+
+| Cosa cercavo | Esito |
+|---|---|
+| Le interazioni | Ci sono tutte, 55 su 55 |
+| L'IBAN riconosciuto come dato sensibile | **No**, la colonna *Sensitive info type* è vuota |
+| Il testo della domanda | Non visibile: serve il ruolo *Data Security AI Content Viewer* |
+
+Non so ancora se sia un ritardo o se serva una *collection policy*, che la documentazione richiede per
+acquisire domande e risposte delle app AI diverse da Copilot.
+
+**Messaggio chiave:** in Purview nemmeno il Global Administrator legge le domande senza un ruolo apposito.
+In Application Insights le legge chiunque possa leggere quella risorsa.
+
+> **Da non confondere con *Data Security Investigations***, che serve a indagare su un incidente e chiede
+> di attivare la fatturazione a consumo.

@@ -6,8 +6,8 @@ punto precedente per fare delle prove.
 **In una frase:** un tag è un segnalibro fisso, un branch è dove lavoro, e niente arriva su GitHub
 senza `git push`.
 
-> I nomi usati qui sono di esempio. In questo repo i nomi reali sono, per ora,
-> per esempio, `07-step2-agent365-s2s_tag` e `dev-07-agent365_obo_branch` (vedi il
+> I nomi usati qui sono di esempio. In questo repo i nomi reali sono, per esempio,
+> `07-step2-agent365-s2s_tag` e `dev-07-agent365_obo_branch` (vedi il
 > [README](../README.md#repeat-the-demo-git-workflow)).
 
 ## Far avanzare il progetto
