@@ -441,10 +441,10 @@ carta di prova: Purview li ignora apposta. Esito, circa due ore dopo:
 |---|---|
 | Le interazioni | Ci sono tutte, 55 su 55 |
 | L'IBAN riconosciuto come dato sensibile | **No**, la colonna *Sensitive info type* è vuota |
-| Il testo della domanda | Non visibile: serve il ruolo *Data Security AI Content Viewer* |
+| Il testo di domanda e risposta | **Sì**, ma solo dopo essermi aggiunto al gruppo di ruoli *Data Security AI Content Viewers* |
 
-Non so ancora se sia un ritardo o se serva una *collection policy*, che la documentazione richiede per
-acquisire domande e risposte delle app AI diverse da Copilot.
+Purview quindi riceve il contenuto senza nessuna *collection policy*, ma non lo ha classificato. Non so se
+sia un ritardo o un limite per gli agenti standard: da ricontrollare il giorno dopo.
 
 **Messaggio chiave:** in Purview nemmeno il Global Administrator legge le domande senza un ruolo apposito.
 In Application Insights le legge chiunque possa leggere quella risorsa.
