@@ -309,7 +309,7 @@ Durations and the number of model and tool calls change from one request to anot
 
 ![End-to-end transaction timeline of one request](image_01_timeline.png)
 
-> The screenshot shows the previous name of the agent, `CampaignAnalyst`.
+> The screenshot was taken before the agent was renamed, so it shows a different agent name.
 
 Select a span to see its details. On an **LLM** span, the **Input + Output** tab shows the system
 prompt, the user message and the generated tool calls (with `ENABLE_SENSITIVE_DATA=true`); the
