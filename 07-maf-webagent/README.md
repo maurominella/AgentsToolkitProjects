@@ -16,7 +16,8 @@ sample used to show, step by step, how to add observability:
 |---|---|---|
 | 0 | `07-step0-baseline_tag` | The agent, without telemetry. |
 | 1 | `07-step1-appinsights_tag` | Telemetry to Application Insights (this README). |
-| 2 | `07-step2-agent365_tag` | Telemetry to Agent 365, with the Agent 365 Skills (in progress, see [docs/agent365_enable.md](docs/agent365_enable.md), in Italian). |
+| 2 | `07-step2-agent365-s2s_tag` | Telemetry to Agent 365 too: the agent authenticates as itself (S2S), the web page is anonymous. See [docs/agent365_enable.md](docs/agent365_enable.md) (in Italian). |
+| 3 | `07-step3-agent365-obo_tag` | Sign-in on the web page, so the telemetry shows who asks the questions (to do). |
 
 ## Contents
 
@@ -64,13 +65,13 @@ For a step-by-step explanation, see [docs/git.md](docs/git.md) (in Italian).
 **Develop a step** on its own branch, starting from the tag of the previous one:
 
 ```bash
-git switch -c dev-07-agent365_branch 07-step1-appinsights_tag
+git switch -c dev-07-agent365_obo_branch 07-step2-agent365-s2s_tag
 # ...commit as often as needed...
 
 # when the step is done, bring it to main and mark it
-git switch main && git merge dev-07-agent365_branch
-git tag -a 07-step2-agent365_tag -m "07 step 2, telemetry to Agent 365"
-git push origin main 07-step2-agent365_tag
+git switch main && git merge dev-07-agent365_obo_branch
+git tag -a 07-step3-agent365-obo_tag -m "07 step 3, sign-in on the web page"
+git push origin main 07-step3-agent365-obo_tag
 ```
 
 **Practice a step** from a clean starting point, for example step 1 from the baseline:

@@ -7,7 +7,7 @@ punto precedente per fare delle prove.
 senza `git push`.
 
 > I nomi usati qui sono di esempio. In questo repo i nomi reali sono, per ora,
-> `07-step0-baseline_tag`, `07-step1-appinsights_tag` e `dev-07-agent365_branch` (vedi il
+> per esempio, `07-step2-agent365-s2s_tag` e `dev-07-agent365_obo_branch` (vedi il
 > [README](../README.md#repeat-the-demo-git-workflow)).
 
 ## Far avanzare il progetto

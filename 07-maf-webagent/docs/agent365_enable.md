@@ -14,8 +14,8 @@ Teams né Copilot, e lo rendo visibile a chi deve governarlo.
 | [1](#passo-1-preparare-gli-strumenti) | Preparo gli strumenti sul mio PC | Fatto |
 | [2](#passo-2-registrare-lagente) | Registro l'agente: blueprint e identità in Entra | Fatto |
 | [3](#passo-3-modificare-il-codice) | Modifico il codice: una sola telemetria, due destinazioni | Fatto |
-| [4](#passo-4-ritrovare-la-domanda-nei-portali) | Faccio una domanda e la ritrovo in admin center, Defender e Purview | In corso (Purview: in attesa dei dati) |
-| 5 | Aggiungo il login con Entra alla pagina web, per sapere chi fa le domande | Da fare, solo quando S2S funziona |
+| [4](#passo-4-ritrovare-la-domanda-nei-portali) | Faccio una domanda e la ritrovo in admin center, Defender e Purview | Fatto (Purview da riverificare) |
+| 5 | Aggiungo il login con Entra alla pagina web, per sapere chi fa le domande | Da fare |
 
 ## Passo 0: capire dove voglio arrivare
 
