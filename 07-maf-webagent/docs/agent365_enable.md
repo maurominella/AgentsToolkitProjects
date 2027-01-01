@@ -14,7 +14,7 @@ Teams né Copilot, e lo rendo visibile a chi deve governarlo.
 | [1](#passo-1-preparare-gli-strumenti) | Preparo gli strumenti sul mio PC | Fatto |
 | [2](#passo-2-registrare-lagente) | Registro l'agente: blueprint e identità in Entra | Fatto |
 | [3](#passo-3-modificare-il-codice) | Modifico il codice: una sola telemetria, due destinazioni | Fatto |
-| 4 | Faccio una domanda e la ritrovo in admin center, Defender e Purview | Da fare |
+| [4](#passo-4-ritrovare-la-domanda-nei-portali) | Faccio una domanda e la ritrovo in admin center, Defender e Purview | In corso (Purview: in attesa dei dati) |
 | 5 | Aggiungo il login con Entra alla pagina web, per sapere chi fa le domande | Da fare, solo quando S2S funziona |
 
 ## Passo 0: capire dove voglio arrivare
@@ -125,7 +125,7 @@ gestisce entrambe. Punti da controllare al passo 3:
 - **`ENABLE_SENSITIVE_DATA`:** la nuova funzione ha un parametro proprio, `False` se non lo indico, che
   prevale sul valore nel file `.env`;
 - **radice dell'esecuzione:** Agent 365 vuole `invoke_agent` in cima, mentre da noi sopra ci sono
-  `GET /invoke-agent/query` e `mafwebagent`. È da verificare se crea problemi.
+  `GET /invoke-agent/query` e `mafwebagent`. Al passo 4 ho verificato che funziona lo stesso.
 
 ## Passo 1: preparare gli strumenti
 
@@ -370,5 +370,55 @@ Due effetti da conoscere:
 **Controllo:** faccio una domanda. Agent 365 risponde `200` con `"rejectedSpans": 0`, e la stessa richiesta
 è anche in Application Insights. Vengono inviati solo `invoke_agent`, `chat` ed `execute_tool`.
 
-> Ogni uso di un tool genera due span `execute_tool`, uno di Agent Framework e uno del client MCP: nei
-> conteggi di Agent 365 potrebbe risultare doppio.
+> Ogni uso di un tool genera due span `execute_tool`, uno di Agent Framework e uno del client MCP: in
+> Defender risulta quindi doppio.
+
+## Passo 4: ritrovare la domanda nei portali
+
+Ho fatto **una** domanda, per cui l'agente ha usato il tool di MS Learn una volta. I dati non sono
+immediati: in admin center e Defender li ho visti dopo alcuni minuti.
+
+### Microsoft 365 admin center
+
+In [Agents](https://admin.cloud.microsoft/#/agents/all) apro `maf-webagent Agent`, scheda **Activity**:
+1 sessione e 1 utente attivo. L'utente è lo **sponsor**, quindi resta 1 chiunque usi la pagina.
+
+### Defender
+
+In [Advanced hunting](https://security.microsoft.com/v2/advanced-hunting):
+
+```kusto
+CloudAppEvents
+| where Timestamp > ago(3h)
+| where ActionType in ("InvokeAgent", "InferenceCall", "ExecuteToolBySDK")
+| where RawEventData has "<ID dell'identità dell'agente>"
+| project Timestamp, ActionType,
+          Conversation = tostring(coalesce(RawEventData.ConversationId, RawEventData.CopilotEventData.ConversationId)),
+          Tool = tostring(RawEventData.ToolName),
+          RawEventData
+| order by Timestamp asc
+```
+
+| In Defender | Righe | Nella timeline di Application Insights |
+|---|---|---|
+| `InvokeAgent` | 1 | `Invoke Agent` |
+| `InferenceCall` | 2 | `LLM` |
+| `ExecuteToolBySDK` | 2 | `Execute Tool`, registrato due volte |
+
+L'ID di conversazione è lo stesso nei due posti: permette a chi lavora sulla sicurezza di passare allo
+sviluppatore un caso preciso.
+
+> Se la query resta su *Loading* o risponde *"An unexpected error occurred"*, è un problema temporaneo di
+> Defender: dopo qualche minuto funziona.
+
+### Purview
+
+Defender risponde a *"c'è un attacco?"*, Purview a *"i dati sono trattati secondo le regole?"*.
+
+**Audit** ([link](https://purview.microsoft.com/audit/auditsearch)) è il registro di ciò che è successo.
+Cerco per intervallo di tempo, **in UTC**, e per *Record types* `AIInvokeAgent`, `AIExecuteTool` e
+`AIInferenceCall`. La ricerca è un job che prosegue anche a pagina chiusa. I dati possono arrivare dopo
+più di un'ora: se non trovo nulla, ripeto la ricerca più tardi.
+
+**DSPM** (*Data Security Posture Management*) mostra in *Activity explorer*, scheda *AI activities*, le
+interazioni con gli agenti e i dati sensibili che contengono.
