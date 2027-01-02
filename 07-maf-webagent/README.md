@@ -1,26 +1,114 @@
 # 07-maf-webagent
 
-A web agent built with Microsoft Agent Framework (MAF). A FastAPI page shows a text box; the
-question is sent to `POST /invoke-agent/query`, which runs the `MicrosoftTechAssistant` agent. It
-answers technical questions about Microsoft technologies:
+A web agent with its own page, **not** published to Teams or Copilot, brought under the governance of
+Microsoft Agent 365 in three different ways.
+
+## The story: three ways to Agent 365
+
+> *"Our agent is a web app. Can IT, security and compliance still see what it does?"*
+
+Yes: Agent 365 needs an identity and telemetry, not Teams. The three scenarios answer three questions, one
+after the other:
+
+| | Question | Starting point | How | Result |
+|---|---|---|---|---|
+| **1. Manual** | What does it really take? | Application Insights, anonymous page | By hand, step by step | It works, and every step is understood. The caller is always the same person: the page is anonymous |
+| **2. Skill** | Can the Agent 365 Skills do it for me? | Same as 1 | GitHub Copilot with the skills | The agent is visible, but the telemetry is incomplete and counted twice |
+| **3. Skill, "pure"** | And on an app with sign-in and no telemetry? | Entra sign-in, no instrumentation | Skills, with a newer model | Almost everything is right, and each question belongs to **the user who asked it** |
+
+**The lesson:** the skills work, but the result can vary a lot, and in all three cases the app *looks* fine.
+Only the portals tell the difference, so always finish with the
+[checklist](docs/agent365_manuale_vs_skill.md#lista-di-controllo).
+
+### Where to look
+
+| | Start | Result | What changed | Read |
+|---|---|---|---|---|
+| **1** | [`07-step1-appinsights_tag`](https://github.com/maurominella/AgentsToolkitProjects/tree/07-step1-appinsights_tag/07-maf-webagent) | [`07-step2-agent365-s2s_tag`](https://github.com/maurominella/AgentsToolkitProjects/tree/07-step2-agent365-s2s_tag/07-maf-webagent), also in `main` | [diff](https://github.com/maurominella/AgentsToolkitProjects/compare/07-step1-appinsights_tag...07-step2-agent365-s2s_tag) | [The manual story](docs/agent365_enable.md) |
+| **2** | [`07-step1-appinsights_tag`](https://github.com/maurominella/AgentsToolkitProjects/tree/07-step1-appinsights_tag/07-maf-webagent) | [`agent365_with_skills_branch`](https://github.com/maurominella/AgentsToolkitProjects/tree/agent365_with_skills_branch/07-maf-webagent) | [diff](https://github.com/maurominella/AgentsToolkitProjects/compare/07-step1-appinsights_tag...agent365_with_skills_branch) | [The comparison](docs/agent365_manuale_vs_skill.md) |
+| **3** | [`2f62950`](https://github.com/maurominella/AgentsToolkitProjects/tree/2f62950/07-maf-webagent) | [`agent365_entraauth_branch`](https://github.com/maurominella/AgentsToolkitProjects/tree/agent365_entraauth_branch/07-maf-webagent) | [diff](https://github.com/maurominella/AgentsToolkitProjects/compare/2f62950...agent365_entraauth_branch) | [The comparison](docs/agent365_manuale_vs_skill.md) |
+
+The two documents are in Italian. Scenario 2 and 3 are experiments: they stay on their branches and are not
+merged into `main`.
+
+### Try a scenario yourself
+
+You need the tools listed in [step 1 of the manual story](docs/agent365_enable.md#passo-1-preparare-gli-strumenti)
+(in Italian), a tenant with an assigned Microsoft 365 E7 or Agent 365 license, and a Global Administrator.
+
+**1. Put aside your local files**, if you already ran another scenario. Git ignores them, so they would stay
+there and the skill would find the agent already registered. From `07-maf-webagent`:
+
+```bash
+mkdir ~/agent365-previous
+mv .env a365*.json .a365-workspace-detection.local.json ~/agent365-previous/    # skip the missing ones
+```
+
+**2. Go to the starting point** of the scenario:
+
+```bash
+git switch -c my-demo_branch 07-step1-appinsights_tag    # scenarios 1 and 2
+git switch -c my-demo_branch 2f62950                     # scenario 3
+
+git restore --source=origin/main -- ../.gitignore        # keeps the Agent 365 secrets out of Git
+```
+
+**3. Check that the app works** before touching it:
+
+```bash
+cp .env.sample .env      # then fill in the values
+uv sync
+uv run main.py           # http://localhost:8080
+```
+
+For scenario 3, first create an app registration for the page: single tenant, redirect URI of type *Web*
+`http://localhost:8080/auth/callback`, and a client secret.
+
+**4. Integrate the agent**, with a **new agent name** (letters, numbers and hyphens, up to 20 characters):
+
+- **Scenario 1:** follow [the manual story](docs/agent365_enable.md#passo-2-registrare-lagente) from step 2.
+- **Scenarios 2 and 3:** open only the `07-maf-webagent` folder in VS Code and, in a new chat in agent mode:
+
+  > *Set up this project for Agent 365, using the Agent 365 skills. Run the commands yourself, but ask me
+  > before creating anything in the tenant. Work only from the files in this folder: don't look at other Git
+  > branches or tags. Don't commit.*
+
+  Choose *Register* and *Observability*, *S2S*, and no endpoint. Approve the consent in the browser within 3
+  minutes.
+
+**5. Verify, then clean up:**
+
+- ask a question (two different users in scenario 3) and look for it in the admin center, Defender and
+  Purview. It can take from a few minutes to more than an hour;
+- go through the [checklist](docs/agent365_manuale_vs_skill.md#lista-di-controllo);
+- **revoke the delegated permissions** of the new blueprint: the setup grants access to mail, chats and files
+  of the whole tenant, and this agent does not use them.
+
+## The agent
+
+A FastAPI page shows a text box; the
+question is sent to `POST /invoke-agent/query`, which runs the `MicrosoftTechAssistant` agent, built with
+Microsoft Agent Framework (MAF). It answers technical questions about Microsoft technologies:
 
 - model: Azure OpenAI (`OpenAIChatClient`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_CHAT_MODEL`),
   authenticated with `AzureCliCredential` (the `az login` user);
 - tool: the Microsoft Learn MCP server (`MCPStreamableHTTPTool`, `https://learn.microsoft.com/api/mcp`),
   so answers can cite official documentation.
 
-This agent is **not** meant to be used from Teams or Copilot: it has its own web UI. It is the
-sample used to show, step by step, how to add observability:
+The rest of this README describes the code in `main`, which was built in these steps:
 
 | Step | Git tag | Content |
 |---|---|---|
 | 0 | `07-step0-baseline_tag` | The agent, without telemetry. |
 | 1 | `07-step1-appinsights_tag` | Telemetry to Application Insights (this README). |
-| 2 | `07-step2-agent365-s2s_tag` | Telemetry to Agent 365 too: the agent authenticates as itself (S2S), the web page is anonymous. See [docs/agent365_enable.md](docs/agent365_enable.md) and the [comparison with the Agent 365 Skills](docs/agent365_manuale_vs_skill.md) (in Italian). |
-| 3 | `07-step3-agent365-obo_tag` | Sign-in on the web page, so the telemetry shows who asks the questions (to do). |
+| 2 | `07-step2-agent365-s2s_tag` | Telemetry to Agent 365 too: the agent authenticates as itself (S2S), the web page is anonymous. This is scenario 1. |
 
 ## Contents
 
+- [The story: three ways to Agent 365](#the-story-three-ways-to-agent-365)
+  - [Where to look](#where-to-look)
+  - [Try a scenario yourself](#try-a-scenario-yourself)
+- [The agent](#the-agent)
 - [Run the sample](#run-the-sample)
 - [Repeat the demo (Git workflow)](#repeat-the-demo-git-workflow)
 - [Step 1: telemetry to Application Insights](#step-1-telemetry-to-application-insights)
@@ -65,13 +153,13 @@ For a step-by-step explanation, see [docs/git.md](docs/git.md) (in Italian).
 **Develop a step** on its own branch, starting from the tag of the previous one:
 
 ```bash
-git switch -c dev-07-agent365_obo_branch 07-step2-agent365-s2s_tag
+git switch -c dev-07-agent365_branch 07-step1-appinsights_tag
 # ...commit as often as needed...
 
 # when the step is done, bring it to main and mark it
-git switch main && git merge dev-07-agent365_obo_branch
-git tag -a 07-step3-agent365-obo_tag -m "07 step 3, sign-in on the web page"
-git push origin main 07-step3-agent365-obo_tag
+git switch main && git merge dev-07-agent365_branch
+git tag -a 07-step2-agent365-s2s_tag -m "07 step 2, telemetry to Agent 365"
+git push origin main 07-step2-agent365-s2s_tag
 ```
 
 **Practice a step** from a clean starting point, for example step 1 from the baseline:

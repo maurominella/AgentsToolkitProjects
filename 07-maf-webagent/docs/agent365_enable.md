@@ -18,7 +18,7 @@ La stessa integrazione, fatta con le Agent 365 Skills, è confrontata in
 | [2](#passo-2-registrare-lagente) | Registro l'agente: blueprint e identità in Entra | Fatto |
 | [3](#passo-3-modificare-il-codice) | Modifico il codice: una sola telemetria, due destinazioni | Fatto |
 | [4](#passo-4-ritrovare-la-domanda-nei-portali) | Faccio una domanda e la ritrovo in admin center, Defender e Purview | Fatto (in Purview l'IBAN di prova non risulta rilevato) |
-| 5 | Aggiungo il login con Entra alla pagina web, per sapere chi fa le domande | Da fare |
+| 5 | Aggiungo il login con Entra alla pagina web, per sapere chi fa le domande | Fatto nello [scenario 3](../README.md#the-story-three-ways-to-agent-365), con la skill |
 
 ## Passo 0: capire dove voglio arrivare
 
