@@ -37,7 +37,7 @@ sempre la [lista di controllo](#lista-di-controllo).
 
 | | Manuale | Skill, prova 1 | Skill, prova 2 |
 |---|---|---|---|
-| **Righe Python aggiunte** | 130 | 364 | 298 |
+| **Righe Python aggiunte** | 130 | 364 | 299 |
 | **Span doppi** | Solo i tool, 2 volte | Modello 2 volte, tool 3 | **Nessuno** |
 | **ID dell'agente** | Corretto | Uno span con ID casuale, scartato | Corretto |
 | **ID di conversazione e canale** | Presenti | Mancano | Presenti |
