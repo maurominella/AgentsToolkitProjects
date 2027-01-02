@@ -11,11 +11,13 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel
 
 import web_auth
+from observability import tracing
 
-app = FastAPI()
+app = FastAPI(lifespan=tracing.lifespan)
 app.include_router(web_auth.router)
 
 load_dotenv()
+tracing.configure()
 
 # possible queries 
 # --> "Introduce yourself in one sentence and tell me how you can help."
@@ -97,10 +99,10 @@ class Question(BaseModel):
 async def invoke_agent_endpoint(
     question: Question, user: Annotated[web_auth.User, Depends(web_auth.require_user)]
 ):
-    result = await invoke_agent(question.q)
+    result = await invoke_agent(question.q, user)
     return {"status": "Agent invoked", "result": result}
 
-async def invoke_agent(query:str) -> str:
+async def invoke_agent(query: str, user: web_auth.User) -> str:
     client = OpenAIChatClient(
         # "endpoint" parameter not needed since it will be inferred from the environment variable AZURE_OPENAI_ENDPOINT
         # "model" parameter not needed since it will be inferred from the environment variable AZURE_OPENAI_CHAT_MODEL
@@ -127,8 +129,10 @@ async def invoke_agent(query:str) -> str:
         tools=[microsoft_learn],
     )
 
-    async with agent:
-        answer = await agent.run(query)
+    with tracing.agent_turn(query, user) as (turn, middleware):
+        async with agent:
+            answer = await agent.run(query, middleware=middleware)
+        turn.record_output_messages([answer.text])
     print(answer.text)
     return answer.text
 
