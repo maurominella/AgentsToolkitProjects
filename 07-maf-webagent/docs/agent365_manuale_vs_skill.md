@@ -49,25 +49,33 @@ Il confronto sugli span riguarda una domanda per ciascuna versione.
 | **Managed identity** | Da aggiungere | **Già prevista** |
 | **Verifica finale** | Fatta, in tutti i portali | Non fatta: lascia l'invio spento (`ENABLE_A365_OBSERVABILITY_EXPORTER=false`) |
 
-Microsoft indica come obbligatori ID di conversazione, canale e IP. Senza il primo, l'esecuzione non
-dovrebbe comparire in *Activity* né nelle viste di Defender dedicate agli agenti.
+Microsoft indica come obbligatori ID di conversazione, canale e IP. Senza il primo, secondo la
+documentazione, l'esecuzione non compare in *Activity*: nella prova invece è stata contata.
 
 Il codice aggiunto dalla skill porta il commento *"best-effort instrumentation (verify against official
 sample)"*: la necessità di una verifica è dichiarata.
 
 ## Cosa si vede nei portali
 
+Con la versione della skill ho fatto due domande: la prima con la configurazione che aveva lasciato, la
+seconda dopo aver compilato in `.env` le tre variabili `AGENT365_SPONSOR_*`.
+
 | | Manuale | Con la skill |
 |---|---|---|
-| **Admin center, Activity** | Sì | *Da verificare* |
-| **Defender** | Sì, tutti gli eventi | *Da verificare*: attesi 11 eventi per la domanda dell'1:22 |
-| **Purview** | Sì, con il testo di domande e risposte | *Da verificare* |
+| **Activity, sessioni** | 6 su 6 domande | 2 su 2 domande |
+| **Activity, utenti** | 1, lo sponsor | **2**: lo sponsor e il blueprint, che non è una persona |
+| **Purview, eventi** | Tutti | Tutti: 11 per domanda, contando i doppioni |
+| **Purview, utente** | Lo sponsor | `N/A` nella prima domanda, lo sponsor nella seconda |
+| **Purview, nome dell'agente e canale** | Presenti | Nome solo su alcune righe, canale vuoto |
+| **Purview, testo di domanda e risposta** | **Si legge** | **Non si legge**: *"Unable to display this prompt"* |
+| **Defender** | Tutti gli eventi | Non controllato |
 
-Per entrambe, l'invio è riuscito per gli span con l'ID corretto: nella versione manuale lo conferma la
-risposta di Agent 365, in quella con la skill l'assenza di errori nei log.
+**Il testo mancante resta senza spiegazione.** Negli span inviati c'è, in entrambe le versioni. Compilare lo
+sponsor ha corretto l'utente ma non ha fatto comparire il testo, almeno nei primi 15 minuti; quello della
+prima domanda mancava ancora dopo 9 ore. Tra le differenze rimaste ci sono ID di conversazione, canale e IP.
 
-In Purview un IBAN di prova **non è stato riconosciuto** come dato sensibile, nella versione manuale.
-*Da ricontrollare.*
+**L'IBAN di prova non risulta riconosciuto** come dato sensibile, nemmeno 13 ore dopo e nemmeno nella
+versione manuale, dove Purview ne mostra il testo.
 
 ## Com'è andata con la skill
 
@@ -84,9 +92,11 @@ In Purview un IBAN di prova **non è stato riconosciuto** come dato sensibile, n
 | La skill funziona con qualsiasi agente? | No: supporta alcuni linguaggi e framework. Con FastAPI si è adattata, ma non è un caso dichiarato |
 | Servono utenti connessi? | Non per la telemetria |
 | Basta lanciarla? | No: il risultato va rivisto da uno sviluppatore e provato fino ai portali |
-| Purview riconosce gli usi impropri? | Registra domande e risposte. Il riconoscimento non è dimostrato, e probabilmente richiede policy |
+| Purview riconosce gli usi impropri? | Registra le interazioni e, se l'integrazione è completa, il testo. Il riconoscimento non è dimostrato, e probabilmente richiede policy |
+| È un lavoro per l'IT? | Integrare è da sviluppatori, una volta per agente. L'IT lavora dai portali |
+| Serve sempre tutto questo? | No: per Copilot Studio, Agent Builder e Foundry Microsoft dichiara l'integrazione già inclusa |
 
-**Da chiedere subito:** linguaggio e framework, dove gira l'agente, come si autentica verso il modello, se
+**Da chiedere subito:** con quale piattaforma o linguaggio e framework sono costruiti gli agenti, dove gira l'agente, come si autentica verso il modello, se
 gli utenti fanno login, cosa si intende per "uso improprio".
 
 ## Lista di controllo
@@ -97,7 +107,7 @@ Vale per qualsiasi integrazione, manuale o con la skill:
 - [ ] Gli span hanno l'ID dell'**identità** dell'agente, non del blueprint né uno casuale.
 - [ ] Ogni chiamata al modello compare una volta sola.
 - [ ] Ci sono ID di conversazione, canale, IP e un chiamante reale.
-- [ ] L'agente compare in admin center, Defender e Purview.
+- [ ] L'agente compare in admin center, Defender e Purview, con utenti reali e con il testo leggibile.
 - [ ] I permessi delegati non necessari sono stati revocati dal blueprint.
 - [ ] Nessun segreto in Git, nessun dato personale negli header o negli URL.
 - [ ] L'applicazione di partenza funziona ancora, compresa la telemetria che aveva già.
