@@ -19,6 +19,7 @@ dependencies = [
     { name = "agent-framework" },
     { name = "azure-identity" },
     { name = "fastapi" },
+    { name = "msal" },
     { name = "python-dotenv" },
     { name = "uvicorn" },
 ]
@@ -28,6 +29,7 @@ requires-dist = [
     { name = "agent-framework", specifier = ">=1.29.0" },
     { name = "azure-identity", specifier = ">=1.27.1" },
     { name = "fastapi", specifier = ">=0.162.7" },
+    { name = "msal", specifier = ">=1.40.0" },
     { name = "python-dotenv", specifier = ">=1.2.5" },
     { name = "uvicorn", specifier = ">=0.58.0" },
 ]

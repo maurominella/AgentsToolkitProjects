@@ -8,6 +8,7 @@ dependencies = [
     "agent-framework>=1.29.0",
     "azure-identity>=1.27.1",
     "fastapi>=0.162.7",
+    "msal>=1.40.0",
     "python-dotenv>=1.2.5",
     "uvicorn>=0.58.0",
 ]

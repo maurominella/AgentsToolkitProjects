@@ -1,30 +1,39 @@
-import os
+from html import escape
+from typing import Annotated
+
 from dotenv import load_dotenv
 from azure.identity import AzureCliCredential
 from agent_framework import Agent, MCPStreamableHTTPTool
 from agent_framework.openai import OpenAIChatClient
 
-from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from pydantic import BaseModel
+
+import web_auth
 
 app = FastAPI()
+app.include_router(web_auth.router)
 
 load_dotenv()
 
 # possible queries 
 # --> "Introduce yourself in one sentence and tell me how you can help."
-# --> "Prepare a draft Back to School TV Campaign Proposal for children 7-10 years old."
+# --> "Recommend a Microsoft Learn tutorial to create an Azure VM with Python."
 # --> "what's the latest Azure OpenAI REST API api-version for calling GPT-5.6? give me the official link page also"
 
 @app.get("/", response_class=HTMLResponse)
-def read_root():
+def read_root(request: Request):
+    user = web_auth.current_user(request)
+    if user is None:
+        return RedirectResponse("/auth/login")
     return """
     <!doctype html>
     <html lang="en">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Campaign Analyst</title>
+        <title>Microsoft Tech Assistant</title>
         <style>
             body { font-family: sans-serif; max-width: 720px; margin: 3rem auto; padding: 0 1rem; }
             form { display: flex; gap: 0.5rem; }
@@ -38,7 +47,8 @@ def read_root():
         </style>
     </head>
     <body>
-        <h1>Campaign Analyst</h1>
+        <p>{{USER}} &middot; <a href="/auth/logout">Sign out</a></p>
+        <h1>Microsoft Tech Assistant</h1>
         <form id="question-form">
             <input id="question" type="text" placeholder="Enter your question" required>
             <button type="submit">Submit</button>
@@ -56,9 +66,15 @@ def read_root():
                 answer.textContent = "Processing...";
 
                 try {
-                    const response = await fetch(
-                        `/invoke-agent/query?q=${encodeURIComponent(question.value)}`
-                    );
+                    const response = await fetch("/invoke-agent/query", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ q: question.value })
+                    });
+                    if (response.status === 401) {
+                        window.location.href = "/auth/login";
+                        return;
+                    }
                     if (!response.ok) {
                         throw new Error(`HTTP error ${response.status}`);
                     }
@@ -71,11 +87,17 @@ def read_root():
         </script>
     </body>
     </html>
-    """
+    """.replace("{{USER}}", escape(user.name or user.email))
 
-@app.get("/invoke-agent/query")
-async def invoke_agent_endpoint(q: str):
-    result = await invoke_agent(q)
+class Question(BaseModel):
+    q: str
+
+# POST, not GET: the question must not end up in URLs and logs
+@app.post("/invoke-agent/query")
+async def invoke_agent_endpoint(
+    question: Question, user: Annotated[web_auth.User, Depends(web_auth.require_user)]
+):
+    result = await invoke_agent(question.q)
     return {"status": "Agent invoked", "result": result}
 
 async def invoke_agent(query:str) -> str:
@@ -92,11 +114,15 @@ async def invoke_agent(query:str) -> str:
     )
     agent = Agent(
         client=client,
-        name="CampaignAnalyst",
+        name="MicrosoftTechAssistant",
         instructions=(
-            "You are an analyst at AdvertSphere Broadcasting. Always answer in English, "
-            "concisely and professionally. Use Microsoft Learn tools for questions about "
-            "Microsoft technologies."
+            "You are a technical assistant specialized in Microsoft technologies. "
+            "Always use the Microsoft Learn tools to answer technical questions, base your "
+            "answers on the documentation you find and include links to the source pages. "
+            "If the documentation does not contain the answer, say so instead of guessing. "
+            "If a request is not about Microsoft technologies, politely decline it in one or two "
+            "sentences, without offering to help with it, and say what you can help with. "
+            "Always answer in English, concisely and professionally."
         ),
         tools=[microsoft_learn],
     )
