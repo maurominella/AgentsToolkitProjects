@@ -16,7 +16,7 @@ sample used to show, step by step, how to add observability:
 |---|---|---|
 | 0 | `07-step0-baseline_tag` | The agent, without telemetry. |
 | 1 | `07-step1-appinsights_tag` | Telemetry to Application Insights (this README). |
-| 2 | `07-step2-agent365-s2s_tag` | Telemetry to Agent 365 too: the agent authenticates as itself (S2S), the web page is anonymous. See [docs/agent365_enable.md](docs/agent365_enable.md) (in Italian). |
+| 2 | `07-step2-agent365-s2s_tag` | Telemetry to Agent 365 too: the agent authenticates as itself (S2S), the web page is anonymous. See [docs/agent365_enable.md](docs/agent365_enable.md) and the [comparison with the Agent 365 Skills](docs/agent365_manuale_vs_skill.md) (in Italian). |
 | 3 | `07-step3-agent365-obo_tag` | Sign-in on the web page, so the telemetry shows who asks the questions (to do). |
 
 ## Contents

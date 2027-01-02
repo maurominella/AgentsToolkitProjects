@@ -6,6 +6,9 @@ Teams né Copilot, e lo rendo visibile a chi deve governarlo.
 > Documentazione verificata il 1° gennaio 2027. Agent 365 cambia in fretta: prima di rifare la demo
 > ricontrollo i link.
 
+La stessa integrazione, fatta con le Agent 365 Skills, è confrontata in
+[agent365_manuale_vs_skill.md](agent365_manuale_vs_skill.md).
+
 ## Stato di avanzamento
 
 | Passo | Cosa succede | Stato |
