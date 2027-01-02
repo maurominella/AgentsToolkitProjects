@@ -16,7 +16,7 @@ sample used to show, step by step, how to add observability:
 |---|---|---|
 | 0 | `07-step0-baseline_tag` | The agent, without telemetry. |
 | 1 | `07-step1-appinsights_tag` | Telemetry to Application Insights (this README). |
-| 2 | `07-step2-agent365_tag` | Telemetry to Agent 365, with the Agent 365 Skills (to do). |
+| 2 | `07-step2-agent365_tag` | Telemetry to Agent 365, with the Agent 365 Skills. |
 
 ## Contents
 
@@ -322,3 +322,16 @@ To see the list of tools:
    ```
 
 [Back to contents](#contents)
+
+### Step 2: telemetry to Agent 365
+
+The Agent 365 setup adds the S2S observability exporter alongside the existing Application
+Insights exporter. `a365 setup all` writes tenant and blueprint settings to the ignored `.env`;
+do not commit `.env` or `a365.generated.config.json`. The local sample keeps
+`ENABLE_A365_OBSERVABILITY_EXPORTER=false`; set it to `true` in `.env` when you are ready to
+send traces to Agent 365.
+
+The app obtains the app-only observability token through the blueprint-to-agent FMI chain,
+adds Agent 365 invocation, inference, and tool scopes, and disables offline exporter storage.
+`ENABLE_SENSITIVE_DATA` controls prompt and tool content in telemetry; the existing
+`mafwebagent.answer` span attribute is also exported when the Agent 365 exporter is enabled.

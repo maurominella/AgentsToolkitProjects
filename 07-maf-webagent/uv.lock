@@ -20,6 +20,9 @@ dependencies = [
     { name = "azure-identity" },
     { name = "azure-monitor-opentelemetry" },
     { name = "fastapi" },
+    { name = "httpx" },
+    { name = "microsoft-opentelemetry" },
+    { name = "msal" },
     { name = "python-dotenv" },
     { name = "uvicorn" },
 ]
@@ -30,6 +33,9 @@ requires-dist = [
     { name = "azure-identity", specifier = ">=1.27.1" },
     { name = "azure-monitor-opentelemetry", specifier = ">=1.8.13" },
     { name = "fastapi", specifier = ">=0.162.7" },
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "microsoft-opentelemetry", specifier = ">=1.6.1" },
+    { name = "msal", specifier = ">=1.40.0" },
     { name = "python-dotenv", specifier = ">=1.2.5" },
     { name = "uvicorn", specifier = ">=0.58.0" },
 ]

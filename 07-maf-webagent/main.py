@@ -1,22 +1,73 @@
-from monitoring_appinsights import logger
+import asyncio
+from contextlib import asynccontextmanager
+from uuid import uuid4
 
-import os
+from monitoring_appinsights import logger
 from dotenv import load_dotenv
 from azure.identity import AzureCliCredential
-from agent_framework import Agent, MCPStreamableHTTPTool
-from agent_framework.openai import OpenAIChatClient
-
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
-
 from opentelemetry import trace
+from microsoft.opentelemetry.a365.core import (
+    BaggageBuilder,
+    InvokeAgentScope,
+    InvokeAgentScopeDetails,
+    Request,
+    ServiceEndpoint,
+)
 
+from agent_framework import Agent, MCPStreamableHTTPTool
+from agent_framework.openai import OpenAIChatClient
+from observability.middleware import Agent365InferenceMiddleware, Agent365ToolMiddleware
+from observability.obs_context import (
+    A365_EXPORTER_ENABLED,
+    AGENT_ID,
+    SENSITIVE_DATA_ENABLED,
+    TENANT_ID,
+    agent_details,
+    caller_details,
+)
+from observability.observability_token_service import (
+    acquire_initial_token,
+    is_configured as is_observability_token_service_configured,
+    run_token_service,
+)
 
-app = FastAPI()
 
 load_dotenv()
 
 tracer = trace.get_tracer("mafwebagent.tracer")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    token_task = None
+    if A365_EXPORTER_ENABLED:
+        if not is_observability_token_service_configured():
+            logger.warning("A365 export is enabled, but the S2S token-service configuration is incomplete.")
+        else:
+            try:
+                await acquire_initial_token()
+            except Exception:
+                logger.warning("Initial Agent 365 token acquisition failed; background retries will continue.", exc_info=True)
+            token_task = asyncio.create_task(run_token_service())
+
+    try:
+        yield
+    finally:
+        if token_task is not None:
+            token_task.cancel()
+            try:
+                await token_task
+            except asyncio.CancelledError:
+                pass
+        provider = trace.get_tracer_provider()
+        shutdown = getattr(provider, "shutdown", None)
+        if callable(shutdown):
+            shutdown()
+
+
+app = FastAPI(lifespan=lifespan)
 
 # possible queries 
 # --> "Introduce yourself in one sentence and tell me how you can help."
@@ -112,15 +163,36 @@ async def invoke_agent(query:str) -> str:
             "Always answer in English, concisely and professionally."
         ),
         tools=[microsoft_learn],
+        middleware=(
+            [Agent365InferenceMiddleware(), Agent365ToolMiddleware()]
+            if A365_EXPORTER_ENABLED
+            else None
+        ),
     )
 
-    with tracer.start_as_current_span("mafwebagent") as mafspan:
-        async with agent:
-            answer = await agent.run(query)
-        print(answer.text)   
-    
-        mafspan.set_attribute("mafwebagent.answer", answer.text)
-        return answer.text
+    async def run_agent() -> str:
+        with tracer.start_as_current_span("mafwebagent") as mafspan:
+            async with agent:
+                answer = await agent.run(query)
+            print(answer.text)
+            mafspan.set_attribute("mafwebagent.answer", answer.text)
+            return answer.text
+
+    if not A365_EXPORTER_ENABLED:
+        return await run_agent()
+
+    request = Request(session_id=str(uuid4()))
+    scope_details = InvokeAgentScopeDetails(
+        endpoint=ServiceEndpoint(hostname="localhost", port=8080),
+    )
+    with BaggageBuilder().tenant_id(TENANT_ID).agent_id(AGENT_ID).build():
+        with InvokeAgentScope.start(request, scope_details, agent_details, caller_details) as scope:
+            if SENSITIVE_DATA_ENABLED:
+                scope.record_input_messages([query])
+            answer_text = await run_agent()
+            if SENSITIVE_DATA_ENABLED:
+                scope.record_output_messages([answer_text])
+            return answer_text
 
 # asyncio.run(invoke_agent())
 

@@ -10,12 +10,8 @@ SERVICE_NAME = (os.environ.get("OTEL_SERVICE_NAME")
 
  
 # --- Azure Monitor setup ---------------------------------------------------
-# We configure Azure Monitor OURSELVES at INFO level so our logger.info() messages
-# reach Application Insights. Some hosting runtimes also configure OpenTelemetry
-# internally: the double setup may then emit two harmless one-time startup warnings:
-#   "Overriding of current LoggerProvider is not allowed"
-#   "Overriding of current TracerProvider is not allowed"
-# These are cosmetic only: they fire once at startup and do not affect runtime.
+# The unified OpenTelemetry distro configures Azure Monitor together with the
+# Agent 365 exporter below, using a single provider.
 # In Application Insights Logs, you can filter for our logs with:
 # traces
 # | where cloud_RoleName == "<your OTEL_SERVICE_NAME>"
@@ -23,11 +19,8 @@ if os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"):
     # Give this app a distinct cloud role name so ALL its telemetry (traces, requests,
     # dependencies) is stamped with cloud_RoleName == this value. This is what lets you
     # isolate it in a shared Application Insights resource (e.g. away from APIM noise).
-    # Must be set BEFORE configure_azure_monitor() reads the environment.
+    # Must be set before OpenTelemetry initialization reads the environment.
     os.environ.setdefault("OTEL_SERVICE_NAME", SERVICE_NAME)  # it is set only if not already defined
-
-    from azure.monitor.opentelemetry import configure_azure_monitor
-    configure_azure_monitor(logging_level=logging.INFO)  # capture INFO+ in App Insights (default is WARNING)
 
 
 # Configure logging - WARNING for everything else, while INFO for this module only
@@ -52,6 +45,31 @@ if not logger.handlers:                     # avoid duplicate handlers on reload
     _handler.setLevel(logging.INFO)
     logger.addHandler(_handler)
     logger.propagate = True                 # (default) so logs also reach the root logger
+
+# A365 Observability — best-effort instrumentation (verify against official sample)
+# Configure both exporters through the unified distro so they share one OTel provider.
+from microsoft.opentelemetry import use_microsoft_opentelemetry
+from observability import token_cache
+
+_azure_monitor_connection_string = os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING")
+_a365_exporter_enabled = os.environ.get("ENABLE_A365_OBSERVABILITY_EXPORTER", "false").lower() == "true"
+_otel_options: dict[str, object] = {
+    "enable_a365": True,
+    "a365_enable_observability_exporter": _a365_exporter_enabled,
+    "a365_use_s2s_endpoint": True,
+    "a365_token_resolver": token_cache.get_cached_token,
+    "a365_exporter_disable_offline_storage": True,
+    "enable_sensitive_data": os.environ.get("ENABLE_SENSITIVE_DATA", "false").lower() == "true",
+}
+if _azure_monitor_connection_string:
+    _otel_options.update(
+        {
+            "enable_azure_monitor": True,
+            "azure_monitor_connection_string": _azure_monitor_connection_string,
+            "logging_level": logging.INFO,
+        }
+    )
+use_microsoft_opentelemetry(**_otel_options)
 
 if os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING"):
     logger.info("Azure Monitor is active.")

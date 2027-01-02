@@ -5,3 +5,6 @@ uvicorn
 python-dotenv
 azure-monitor-opentelemetry
 python-dotenv
+microsoft-opentelemetry
+msal
+httpx
